@@ -82,6 +82,10 @@ create table if not exists sites (
   created_at timestamptz not null default now()
 );
 
+-- Site location for the overview map (optional).
+alter table sites add column if not exists lat double precision check (lat between -90 and 90);
+alter table sites add column if not exists lng double precision check (lng between -180 and 180);
+
 create table if not exists site_assignments (
   user_id uuid not null references users(id) on delete cascade,
   site_id uuid not null references sites(id) on delete cascade,

@@ -296,3 +296,16 @@ test('audit log: users cannot delete or edit it; housekeeping keeps the last yea
   const kept = await H.ownerQuery(`select count(*)::int as n from audit_log`);
   assert.ok(kept.rows[0].n > 10);
 });
+
+test('overview: location, latest power and today energy, only for visible sites', async () => {
+  const o = await H.login(owner);
+  assert.equal((await o.patch(`/api/sites/${siteA}`).send({ lat: 13.67, lng: 100.6 })).status, 200);
+  assert.equal((await o.patch(`/api/sites/${siteA}`).send({ lat: 95 })).status, 400);
+  const a = await H.login(adminA);
+  const rows = (await a.get('/api/overview')).body;
+  assert.deepEqual(rows.map((r) => r.id), [siteA]);
+  assert.equal(rows[0].lat, 13.67);
+  assert.ok(rows[0].lastTs);
+  assert.equal(typeof rows[0].todayKwh, 'number');
+  assert.equal(rows[0].devices, 1, 'GW-1 was revoked, GW-2 is still active');
+});

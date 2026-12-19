@@ -123,9 +123,11 @@ const SiteBody = z.object({
   rate: z.number().min(0).max(100).default(4.4),
   exportRate: z.number().min(0).max(100).default(0),
   commissioned: z.iso.date().optional(),
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
 });
 const siteCols = `id, org_id as "orgId", name, type, kwp::float as kwp, battery_kwh::float as "batteryKwh",
-  rate::float as rate, export_rate::float as "exportRate", to_char(commissioned, 'YYYY-MM-DD') as commissioned`;
+  rate::float as rate, export_rate::float as "exportRate", to_char(commissioned, 'YYYY-MM-DD') as commissioned, lat, lng`;
 
 router.get('/sites', wrap(async (req, res) => {
   const r = await asUser(req.user, (c) => c.query(`select ${siteCols} from sites order by name`));
@@ -138,9 +140,9 @@ router.post('/sites', requireRole('owner'), wrap(async (req, res) => {
   const d = p.data;
   const site = await asUser(req.user, async (c) => {
     const r = await c.query(
-      `insert into sites (org_id, name, type, kwp, battery_kwh, rate, export_rate, commissioned)
-       values ($1,$2,$3,$4,$5,$6,$7, coalesce($8::date, current_date)) returning ${siteCols}`,
-      [d.orgId, d.name, d.type, d.kwp, d.batteryKwh, d.rate, d.exportRate, d.commissioned ?? null],
+      `insert into sites (org_id, name, type, kwp, battery_kwh, rate, export_rate, commissioned, lat, lng)
+       values ($1,$2,$3,$4,$5,$6,$7, coalesce($8::date, current_date), $9, $10) returning ${siteCols}`,
+      [d.orgId, d.name, d.type, d.kwp, d.batteryKwh, d.rate, d.exportRate, d.commissioned ?? null, d.lat ?? null, d.lng ?? null],
     );
     await S.audit(c, { user: req.user, orgId: d.orgId, action: 'site_created', target: r.rows[0].id, ip: req.ip });
     return r.rows[0];
@@ -158,9 +160,11 @@ router.patch('/sites/:id', requireRole(...MANAGE_SITES), wrap(async (req, res) =
     const r = await c.query(
       `update sites set name = coalesce($2, name), type = coalesce($3, type), kwp = coalesce($4, kwp),
          battery_kwh = coalesce($5, battery_kwh), rate = coalesce($6, rate), export_rate = coalesce($7, export_rate),
-         commissioned = coalesce($8::date, commissioned)
+         commissioned = coalesce($8::date, commissioned),
+         lat = case when $9::boolean then $10 else lat end, lng = case when $9::boolean then $11 else lng end
        where id = $1 returning ${siteCols}`,
-      [sid, d.name ?? null, d.type ?? null, d.kwp ?? null, d.batteryKwh ?? null, d.rate ?? null, d.exportRate ?? null, d.commissioned ?? null],
+      [sid, d.name ?? null, d.type ?? null, d.kwp ?? null, d.batteryKwh ?? null, d.rate ?? null, d.exportRate ?? null, d.commissioned ?? null,
+        d.lat !== undefined || d.lng !== undefined, d.lat ?? null, d.lng ?? null],
     );
     if (r.rowCount) await S.audit(c, { user: req.user, orgId: r.rows[0].orgId, action: 'site_changed', target: sid, ip: req.ip, detail: d });
     return r.rows[0];
@@ -202,6 +206,32 @@ router.post('/sites/:id/assign', requireRole(...MANAGE_USERS), wrap(async (req, 
   });
   if (out !== 200) return res.status(out).json({ error: out === 404 ? 'not_found' : out === 403 ? 'forbidden' : 'invalid' });
   res.json({ ok: true });
+}));
+
+// One row per visible site for the map and the connect page: latest power, today's
+// energy (Asia/Bangkok day), open alerts and gateway contact.
+router.get('/overview', wrap(async (req, res) => {
+  const r = await asUser(req.user, (c) => c.query(
+    `select s.id, s.name, s.type, s.kwp::float as kwp, s.lat, s.lng,
+            last.ts as "lastTs", last.pv_kw as "pvKw", last.load_kw as "loadKw", last.grid_kw as "gridKw", last.soc,
+            coalesce(today.kwh, 0)::float as "todayKwh",
+            coalesce(al.n, 0)::int as "openAlerts", al.worst,
+            coalesce(dv.n, 0)::int as devices, dv.seen as "gatewaySeen"
+       from sites s
+       left join lateral (select ts, pv_kw, load_kw, grid_kw, soc from readings r
+                           where r.site_id = s.id order by ts desc limit 1) last on true
+       left join lateral (
+         select sum(pv_kw * least(extract(epoch from (nx - ts)) / 3600, 0.25)) as kwh from (
+           select ts, pv_kw, lead(ts) over (order by ts) as nx from readings r
+            where r.site_id = s.id and ts >= date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok') x
+          where nx is not null) today on true
+       left join lateral (select count(*) as n,
+                                 case when bool_or(level = 'bad') then 'bad' when count(*) > 0 then 'warn' end as worst
+                            from alerts a where a.site_id = s.id and a.closed_at is null) al on true
+       left join lateral (select count(*) as n, max(last_seen) as seen from devices d
+                           where d.site_id = s.id and d.revoked_at is null) dv on true
+      order by s.name`));
+  res.json(r.rows);
 }));
 
 // ---------- devices (gateways) ----------

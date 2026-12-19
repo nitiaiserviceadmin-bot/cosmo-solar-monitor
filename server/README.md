@@ -30,11 +30,10 @@ TEST_DATABASE_URL=postgres://cosmo_owner:รหัส@localhost/cosmo_test npm t
    ```
    API ต้องต่อฐานข้อมูลด้วย `cosmo_api` เท่านั้น (ไม่ใช่ owner หรือ superuser)
 4. **รัน** ด้วย Docker: `docker build -f server/Dockerfile .` หรือ `npm start` หลัง reverse proxy ที่มี HTTPS
-5. **สร้างบัญชีเจ้าของคนแรก** (ระบบจะถามรหัสผ่าน และบังคับตั้งยืนยัน 2 ขั้นตอนเข้าครั้งแรก):
-   ```bash
-   node scripts/create-owner.js you@example.com "ชื่อ"
-   ```
-6. เข้าเว็บ → ปุ่ม **บัญชี** → เพิ่มลูกค้า → เพิ่มไซต์ → สร้าง token ของ gateway → เชิญลูกค้า
+5. **สร้างบัญชีเจ้าของคนแรก** วิธีใดวิธีหนึ่ง (ระบบบังคับตั้งยืนยัน 2 ขั้นตอนเข้าครั้งแรก)
+   - ตั้ง `BOOTSTRAP_OWNER_EMAIL` แล้วรัน `node scripts/bootstrap-owner.js` ก่อน deploy: จะพิมพ์ลิงก์เชิญเจ้าของ (ใช้ครั้งเดียว 72 ชม.) ไว้ใน log
+   - หรือจากเทอร์มินัล: `node scripts/create-owner.js you@example.com "ชื่อ"` (ระบบจะถามรหัสผ่าน)
+6. เข้าเว็บ → ปุ่ม **บัญชี** → เพิ่มลูกค้า → เพิ่มไซต์ แล้วไปเมนู **เชื่อมต่อ** ซึ่งพาทำทีละขั้น (ปักหมุด, เลือกวิธีส่งข้อมูล, สร้าง token, รอข้อมูลแรก) → เชิญลูกค้า
 7. **LINE**: สร้าง Messaging API channel ที่ developers.line.biz ใส่ `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_CHANNEL_SECRET`
    และตั้ง Webhook URL เป็น `https://โดเมนของคุณ/line/webhook` ผู้ใช้กด "ขอรหัสเชื่อม LINE" แล้วส่งรหัสไปที่ OA
 
@@ -44,6 +43,7 @@ TEST_DATABASE_URL=postgres://cosmo_owner:รหัส@localhost/cosmo_test npm t
 |---|---|
 | `POST /auth/login`, `/auth/mfa/*`, `/auth/logout`, `/auth/password`, `/auth/accept-invite` | เข้าสู่ระบบและบัญชี |
 | `GET /api/sites`, `/api/sites/:id/readings`, `/api/sites/:id/daily` | ข้อมูลไซต์ (เห็นเฉพาะที่มีสิทธิ์) |
+| `GET /api/overview` | สถานะทุกไซต์สำหรับแผนที่: พิกัด, กำลังผลิตล่าสุด, kWh วันนี้, แจ้งเตือนที่เปิดอยู่, gateway |
 | `POST /api/orgs`, `/api/sites`, `/api/sites/:id/devices`, `/api/invites` | จัดการ (ตามบทบาท) |
 | `GET /api/alerts`, `PUT /api/alert-settings`, `GET /api/audit` | แจ้งเตือนและบันทึกการใช้งาน |
 | `POST /ingest/readings` | gateway ส่งข้อมูล (Bearer token ของเครื่อง) |
