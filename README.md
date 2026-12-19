@@ -12,6 +12,23 @@
 
 ข้อมูลเริ่มต้นเป็นข้อมูลจำลอง
 
+## สองโหมด
+
+| | เดโม (GitHub Pages) | ข้อมูลจริง (เซิร์ฟเวอร์) |
+|---|---|---|
+| ที่อยู่ | https://nitiaiserviceadmin-bot.github.io/cosmo-solar-monitor/ | โดเมนของคุณเอง |
+| ข้อมูล | จำลอง หรือ CSV ในเบราว์เซอร์ | จาก gateway ที่หน้างาน |
+| เข้าสู่ระบบ | ไม่ต้อง | ต้อง + ยืนยัน 2 ขั้นสำหรับเจ้าของ/ช่าง |
+
+หน้าเว็บไฟล์เดียวกันใช้ได้ทั้งสองแบบ: ถ้าเปิดจากเซิร์ฟเวอร์ที่มี `/api` จะขึ้นหน้าเข้าสู่ระบบ ถ้าไม่มีจะเป็นเดโม
+
+## โครงสร้าง
+
+- `index.html` หน้าเว็บ
+- `server/` เซิร์ฟเวอร์ Node.js + PostgreSQL (เข้าสู่ระบบ, สิทธิ์, รับข้อมูล, แจ้งเตือน LINE) ดู [server/README.md](server/README.md)
+- `gateway/` โปรแกรม Python ที่หน้างาน อ่านอินเวอร์เตอร์ผ่าน Modbus แบบอ่านอย่างเดียว ดู [gateway/README.md](gateway/README.md)
+- [SECURITY.md](SECURITY.md) สรุปมาตรการความปลอดภัยและวิธีแจ้งช่องโหว่
+
 ## รันบนเครื่อง
 
 ```bash
@@ -21,5 +38,5 @@ python3 -m http.server 8000
 
 ## Deploy
 
-push เข้า `main` แล้ว GitHub Actions จะ deploy ขึ้น GitHub Pages ให้อัตโนมัติ
-(Settings → Pages → Source: GitHub Actions)
+push เข้า `main` แล้ว GitHub Actions จะ deploy **เฉพาะหน้าเดโม** ขึ้น GitHub Pages ให้อัตโนมัติ
+(Settings → Pages → Source: GitHub Actions) ส่วนเซิร์ฟเวอร์ข้อมูลจริงต้องติดตั้งแยก ดู [server/README.md](server/README.md)

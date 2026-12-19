@@ -1,0 +1,14 @@
+{
+  "server": "https://monitor.example.com",
+  "token_file": "/etc/cosmo/token",
+  "interval_seconds": 60,
+  "buffer_path": "/var/lib/cosmo/buffer.sqlite",
+  "kwp": 10,
+  "modbus": { "host": "192.168.1.50", "port": 502, "unit": 1, "timeout": 3 },
+  "registers": {
+    "pv_kw":   { "fc": 4, "address": 5016, "words": 2, "word_order": "little", "scale": 0.001 },
+    "load_kw": { "fc": 4, "address": 13007, "words": 2, "word_order": "little", "signed": true, "scale": 0.001 },
+    "grid_kw": { "fc": 4, "address": 13009, "words": 2, "word_order": "little", "signed": true, "scale": -0.001 },
+    "soc":     { "fc": 4, "address": 13022, "scale": 0.1 }
+  }
+}

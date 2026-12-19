@@ -83,6 +83,17 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 label.f input,label.f select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;color:var(--ink)}
 input[type=range]{width:100%;accent-color:#ff7a3d;min-height:32px}
+#gate{position:fixed;inset:0;z-index:50;background:radial-gradient(800px 400px at 80% -10%,rgba(255,122,61,.25),transparent 70%),rgba(7,9,14,.92);display:grid;place-items:center;padding:16px;overflow:auto}
+#gate[hidden]{display:none}
+.gcard{width:min(100%,560px);display:grid;gap:12px;max-height:calc(100dvh - 32px);overflow:auto}
+.gcard form{display:grid;gap:12px}.gcard h3{margin-top:10px}
+.gcard label.f{display:grid;gap:4px;font-size:14px}
+.gcard input,.gcard select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.gmsg{color:var(--bad);font-size:14px;margin:0}.gmsg:empty{display:none}.gmsg[role=status]{color:var(--ink)}
+.gkey{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.04em;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;color:var(--ink);word-break:break-all}
+.gkey:empty{display:none}
+header #acctBtn{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18);min-height:40px}
+.gbrand{font-family:Sora,sans-serif;font-size:20px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
 @media(max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
@@ -112,6 +123,7 @@ ol{padding-left:22px}ol li{margin:6px 0}
     <label class="clock" for="siteSel" style="position:absolute;left:-9999px">เลือกไซต์</label>
     <select id="siteSel" aria-label="เลือกไซต์"></select>
     <span class="clock" id="clock">--</span>
+    <button class="btn" id="acctBtn" hidden>บัญชี</button>
   </div>
   <nav id="nav" aria-label="เมนูหลัก">
     <a href="#overview">ภาพรวม</a><a href="#energy">พลังงาน</a><a href="#sites">หลายไซต์</a><a href="#devices">อุปกรณ์</a><a href="#alerts">แจ้งเตือน <span id="alertCount"></span></a><a href="#calc">คำนวณความคุ้มค่า</a><a href="#data">ข้อมูลและตั้งค่า</a>
@@ -333,7 +345,7 @@ const invActive=(s,day)=>s.inv.map(v=>v.off&&day>=dayIdx(new Date())-1?0:v.h);
 const cache=new Map();
 function series(s,day){
   const k=s.id+':'+day+':'+s.kwp+':'+s.bat;if(cache.has(k))return cache.get(k);
-  if(s.real){const r=s.real.days[day];if(r){cache.set(k,r);return r}}
+  if(s.real){const r=s.real.days[day];if(r){cache.set(k,r);return r}if(s.live){const z=emptyDay();cache.set(k,z);return z}}
   const N=288,o={m:[],pv:[],load:[],bat:[],grid:[],soc:[],irr:[],exp:[]},act=invActive(s,day),tot=s.inv.reduce((a,v)=>a+v.kw,0);
   let soc=s.bat?.4:0;
   for(let i=0;i<N;i++){const m=i*5+2.5,sk=sky(s,day,m);
@@ -617,11 +629,11 @@ function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'overv
 function render(){const v=view();
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
   document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
-  const s=site();$('modeTag').textContent=s.real?'ข้อมูลจริงจาก CSV':'ข้อมูลจำลอง';
+  const s=site();$('modeTag').textContent=s.live?'ข้อมูลจริง':s.real?'ข้อมูลจริงจาก CSV':'ข้อมูลจำลอง';
   ({overview:renderOverview,energy:renderEnergy,sites:renderSites,devices:renderDevices,alerts:renderAlerts,calc:renderCalc,data:fillSettings})[v]();updateBadge();
   const d=now();$('clock').textContent=`${WD[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${hm(minOf(d))}`}
 function fillSel(){$('siteSel').innerHTML=SITES.map(s=>`<option value="${esc(s.id)}"${s.id===cur?' selected':''}>${esc(s.name)}</option>`).join('')}
-function setSite(id){cur=id;store.set('sm.cur',id);fillSel();if(site().real){const ks=Object.keys(site().real.days).map(Number);offset=(Math.max(...ks)-dayIdx(new Date()))*864e5}else offset=0;simMin=null;render()}
+function setSite(id){cur=id;store.set('sm.cur',id);fillSel();if(site().real&&!site().live){const ks=Object.keys(site().real.days).map(Number);offset=(Math.max(...ks)-dayIdx(new Date()))*864e5}else offset=0;simMin=null;render()}
 
 /* ---------- เหตุการณ์ ---------- */
 addEventListener('hashchange',render);
@@ -636,7 +648,8 @@ $('copyLine').onclick=()=>copy($('lineMsg').textContent,'copyLineOk');
 $('copyCsv').onclick=()=>{const s=site(),d=now(),o=series(s,dayIdx(d)),ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   copy('time,pv_kw,load_kw,grid_kw,soc\n'+o.m.map((m,i)=>`${ds} ${hm(m)},${o.pv[i].toFixed(2)},${o.load[i].toFixed(2)},${o.grid[i].toFixed(2)},${o.soc[i].toFixed(0)}`).join('\n'),'copyCsvOk')};
 $('sSave').onclick=()=>{const s=site();s.name=$('sName').value.trim()||s.name;s.kwp=Math.max(.5,$('sKwp').valueAsNumber||s.kwp);s.bat=Math.max(0,$('sBat').valueAsNumber||0);s.batKw=s.bat/2;s.rate=$('sRate').valueAsNumber||s.rate;s.exp=$('sExp').valueAsNumber||0;
-  const tot=s.inv.reduce((a,v)=>a+v.kw,0);s.inv.forEach(v=>v.kw=v.kw/tot*s.kwp);cache.clear();persist();fillSel();$('sOk').textContent='บันทึกแล้ว'};
+  const tot=s.inv.reduce((a,v)=>a+v.kw,0);s.inv.forEach(v=>v.kw=v.kw/tot*s.kwp);cache.clear();persist();fillSel();$('sOk').textContent='บันทึกแล้ว';
+  if(s.live&&s.id!=='none')api(`/api/sites/${encodeURIComponent(s.id)}`,{name:s.name,kwp:s.kwp,batteryKwh:s.bat,rate:s.rate,exportRate:s.exp},'PATCH').then(r=>{$('sOk').textContent=r.status===200?'บันทึกที่เซิร์ฟเวอร์แล้ว':'บันทึกในเบราว์เซอร์นี้เท่านั้น: '+errText(r)})};
 $('sReset').onclick=()=>{const d=DEF_SITES.find(x=>x.id===cur);if(!d)return;Object.assign(site(),JSON.parse(JSON.stringify(d)));cache.clear();persist();fillSel();fillSettings();$('sOk').textContent='คืนค่าแล้ว'};
 $('csvIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=parseCsv(await f.text());
   SITES=SITES.filter(s=>s.id!=='real');SITES.push({id:'real',name:'ข้อมูลของฉัน',type:'home',kwp:r.kwp,bat:0,batKw:0,rate:4.4,exp:0,since:new Date(Math.min(...Object.keys(r.days).map(Number))*864e5).toISOString().slice(0,10),seed:1,inv:[{n:'ทั้งระบบ',kw:r.kwp,h:1}],real:r});
@@ -646,6 +659,123 @@ document.querySelectorAll('input[name=cType]').forEach(r=>r.onchange=()=>{if(r.v
 $('sizeSeg').onchange=e=>{kWp=+e.target.value;priceEdited=false;$('price').value=PRICES[document.querySelector('input[name=phase]:checked').value][kWp];renderCalc()};
 $('price').oninput=()=>{priceEdited=true;renderCalc()};
 document.querySelectorAll('#calc input,section[data-view=calc] input,section[data-view=calc] select').forEach(el=>{if(!['price'].includes(el.id)&&el.name!=='phase'&&el.name!=='cType'&&el.name!=='size')el.addEventListener('input',renderCalc)});
+
+/* ---------- โหมดเชื่อมเซิร์ฟเวอร์ (ข้อมูลจริง) ----------
+   เมื่อเปิดจากเซิร์ฟเวอร์ Cosmo (มี /api) จะต้องเข้าสู่ระบบก่อน แล้วแสดงข้อมูลจริงจาก gateway
+   เมื่อเปิดจาก GitHub Pages หรือไฟล์เดี่ยว /api ไม่มีอยู่ จึงใช้ข้อมูลจำลองเหมือนเดิม */
+const LIVE={on:false,user:null,timer:0};
+const ROLE_TH={owner:'เจ้าของระบบ',installer:'ช่างติดตั้ง',customer_admin:'ผู้ดูแลของลูกค้า',viewer:'ผู้ดูข้อมูล'};
+async function api(path,body,method){
+  const opt={method:method||(body===undefined?'GET':'POST'),credentials:'same-origin',headers:{}};
+  if(body!==undefined){opt.headers['content-type']='application/json';opt.body=JSON.stringify(body)}
+  let r;try{r=await fetch(path,opt)}catch(e){return{status:0,body:null}}
+  let b=null;try{b=await r.json()}catch(e){}return{status:r.status,body:b}}
+const ERR={bad_credentials:'อีเมลหรือรหัสผ่านไม่ถูกต้อง',locked:'บัญชีถูกล็อกชั่วคราว 15 นาที เพราะใส่รหัสผิดหลายครั้ง',bad_code:'รหัส 6 หลักไม่ถูกต้อง ลองรหัสใหม่จากแอพ',
+  invite_invalid:'ลิงก์เชิญใช้ไม่ได้แล้ว (หมดอายุหรือถูกใช้ไปแล้ว)',forbidden:'บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้',exists:'มีข้อมูลนี้อยู่แล้ว',invalid:'ข้อมูลไม่ครบหรือไม่ถูกต้อง'};
+const errText=r=>r.status===0?'ติดต่อเซิร์ฟเวอร์ไม่ได้':r.status===429?'ลองบ่อยเกินไป รอสักครู่':r.body?.message||ERR[r.body?.error]||'เกิดข้อผิดพลาด ('+r.status+')';
+
+const ov=document.createElement('div');ov.id='gate';ov.hidden=true;document.body.append(ov);
+function gate(html,onSubmit){ov.innerHTML=`<div class="gcard card" role="dialog" aria-modal="true" aria-labelledby="gT">${html}</div>`;ov.hidden=false;
+  const f=ov.querySelector('form');if(f){f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button[type=submit]'),m=f.querySelector('.gmsg');b.disabled=true;m.textContent='';
+    try{const msg=await onSubmit(Object.fromEntries(new FormData(f)));if(msg)m.textContent=msg}finally{b.disabled=false}};if(!ov.querySelector('#gClose'))f.querySelector('input')?.focus()}}
+const closeGate=()=>{ov.hidden=true;ov.innerHTML=''};
+const logoMini=`<div class="row" style="gap:10px;margin-bottom:6px"><b class="gbrand">COSMO</b><span class="note">Solar Monitor</span></div>`;
+
+function showLogin(note){gate(`${logoMini}<h2 id="gT">เข้าสู่ระบบ</h2>${note?`<p class="note">${esc(note)}</p>`:''}
+  <form><label class="f">อีเมล<input name="email" type="email" autocomplete="username" required></label>
+  <label class="f">รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label>
+  <button class="btn pri" type="submit">เข้าสู่ระบบ</button><p class="gmsg" role="alert"></p></form>`,async d=>{
+    const r=await api('/auth/login',{email:d.email,password:d.password});if(r.status!==200)return errText(r);
+    if(r.body.mfa==='required')return showMfa();if(r.body.mfa==='setup')return showMfaSetup();startLive()})}
+function showMfa(){gate(`${logoMini}<h2 id="gT">ยืนยันตัวตน 2 ขั้น</h2><p class="note">ใส่รหัส 6 หลักจากแอพ Authenticator ในมือถือ</p>
+  <form><label class="f">รหัส 6 หลัก<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+  <button class="btn pri" type="submit">ยืนยัน</button><p class="gmsg" role="alert"></p></form>`,async d=>{
+    const r=await api('/auth/mfa/verify',{code:d.code.trim()});if(r.status!==200)return errText(r);startLive()})}
+async function showMfaSetup(){const s=await api('/auth/mfa/setup',{});if(s.status!==200)return showLogin(errText(s));
+  gate(`${logoMini}<h2 id="gT">ตั้งค่ายืนยันตัวตน 2 ขั้น</h2>
+  <p class="note">บัญชี${esc(ROLE_TH[LIVE.user?.role]||'นี้')}ต้องใช้รหัสจากมือถือทุกครั้งที่เข้าระบบ ติดตั้งแอพ Google Authenticator หรือ Microsoft Authenticator แล้วเพิ่มบัญชีด้วยคีย์นี้</p>
+  <p class="gkey">${esc(s.body.secret.replace(/(.{4})/g,'$1 ').trim())}</p>
+  <p class="note"><a href="${esc(s.body.uri)}">เปิดในแอพ Authenticator</a> (กดจากมือถือ)</p>
+  <form><label class="f">รหัส 6 หลักที่แอพแสดง<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+  <button class="btn pri" type="submit">เปิดใช้งาน</button><p class="gmsg" role="alert"></p></form>`,async d=>{
+    const r=await api('/auth/mfa/enable',{code:d.code.trim()});if(r.status!==200)return errText(r);startLive()})}
+function showInvite(token){gate(`${logoMini}<h2 id="gT">ตั้งรหัสผ่านเพื่อเริ่มใช้งาน</h2><p class="note">คุณได้รับเชิญให้ใช้ Cosmo Solar Monitor ตั้งชื่อและรหัสผ่านอย่างน้อย 12 ตัวอักษร</p>
+  <form><label class="f">ชื่อที่แสดง<input name="name" autocomplete="name" required maxlength="200"></label>
+  <label class="f">รหัสผ่านใหม่<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+  <label class="f">ยืนยันรหัสผ่าน<input name="again" type="password" autocomplete="new-password" minlength="12" required></label>
+  <button class="btn pri" type="submit">สร้างบัญชี</button><p class="gmsg" role="alert"></p></form>`,async d=>{
+    if(d.password!==d.again)return 'รหัสผ่านสองช่องไม่ตรงกัน';
+    const r=await api('/auth/accept-invite',{token,name:d.name.trim(),password:d.password});if(r.status!==200)return errText(r);
+    history.replaceState(null,'',location.pathname+'#overview');showLogin('สร้างบัญชีแล้ว เข้าสู่ระบบด้วยอีเมลที่ได้รับเชิญ')})}
+
+const emptyDay=()=>{const o={m:[],pv:[],load:[],bat:[],grid:[],soc:[],irr:[]};for(let i=0;i<288;i++){o.m.push(i*5+2.5);for(const k of['pv','load','bat','grid','soc','irr'])o[k].push(0)}return o};
+function toDays(rows,kwp){const days={};for(const r of rows){const ts=new Date(r.ts),day=dayIdx(ts),o=days[day]||(days[day]={m:[],pv:[],load:[],bat:[],grid:[],soc:[],irr:[]});
+  o.m.push(minOf(ts));o.pv.push(r.pv_kw);o.load.push(r.load_kw);o.grid.push(r.grid_kw);o.bat.push(r.grid_kw-r.load_kw+r.pv_kw);o.soc.push(r.soc??0);o.irr.push(r.irr??r.pv_kw/kwp/.85*1000)}return days}
+async function loadReadings(s,days){const to=new Date(),from=new Date(to-days*864e5);
+  const r=await api(`/api/sites/${encodeURIComponent(s.id)}/readings?from=${from.toISOString()}&to=${to.toISOString()}`);
+  if(r.status===401||r.status===403){stopLive();return showLogin('หมดเวลาการใช้งาน เข้าสู่ระบบอีกครั้ง')}
+  if(r.status===200){const d=toDays(r.body,s.kwp);if(days>=31)s.real.days=d;else Object.assign(s.real.days,d)}}
+async function startLive(){const me=await api('/api/me');if(me.status!==200)return showLogin();
+  LIVE.on=true;LIVE.user=me.body.user;closeGate();
+  const r=await api('/api/sites');const list=r.status===200?r.body:[];
+  SITES=list.map(x=>({id:x.id,name:x.name,type:x.type,kwp:x.kwp,bat:x.batteryKwh,batKw:x.batteryKwh/2,rate:x.rate,exp:x.exportRate,since:x.commissioned,seed:1,
+    inv:[{n:'ทั้งระบบ',kw:x.kwp,h:1}],live:true,real:{days:{}}}));
+  await Promise.all(SITES.map(s=>loadReadings(s,31)));
+  $('acctBtn').hidden=false;cache.clear();
+  if(!SITES.length){SITES=[{id:'none',name:'ยังไม่มีไซต์',type:'home',kwp:1,bat:0,batKw:0,rate:4.4,exp:0,since:new Date().toISOString().slice(0,10),seed:1,inv:[{n:'-',kw:1,h:1}],live:true,real:{days:{}}}];showAccount()}
+  if(!SITES.find(s=>s.id===cur))cur=SITES[0].id;setSite(cur);
+  clearInterval(LIVE.timer);LIVE.timer=setInterval(async()=>{if(document.hidden)return;const s=site();if(s.id==='none')return;await loadReadings(s,1);cache.clear()},60000)}
+function stopLive(){clearInterval(LIVE.timer);LIVE.on=false}
+
+function showAccount(){const u=LIVE.user,admin=['owner','customer_admin'].includes(u.role),own=u.role==='owner',mng=['owner','installer'].includes(u.role);
+  const real=SITES.filter(s=>s.id!=='none');
+  const opts=real.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  gate(`<div class="row"><h2 id="gT" style="flex:1">บัญชีของฉัน</h2><button class="btn" id="gClose">ปิด</button></div>
+  <p class="note">${esc(u.email)} · ${esc(ROLE_TH[u.role]||u.role)}${u.mfaEnabled?' · เปิดยืนยัน 2 ขั้นแล้ว':''}</p>
+  <h3>แจ้งเตือนทาง LINE</h3><p class="note">${u.lineLinked?'เชื่อม LINE แล้ว':'ยังไม่ได้เชื่อม'} · กดขอรหัส แล้วส่งรหัส 6 หลักไปที่ LINE Official Account ของระบบภายใน 10 นาที</p>
+  <div class="row"><button class="btn" id="gLine">ขอรหัสเชื่อม LINE</button>${u.lineLinked?'<button class="btn" id="gUnline">ยกเลิกการเชื่อม</button>':''}<b id="gLineCode" class="gkey" style="margin:0"></b></div>
+  <h3>เปลี่ยนรหัสผ่าน</h3><form id="fPw"><div class="fields"><label class="f">รหัสเดิม<input name="current" type="password" autocomplete="current-password" required></label>
+  <label class="f">รหัสใหม่ (12 ตัวขึ้นไป)<input name="next" type="password" autocomplete="new-password" minlength="12" required></label></div>
+  <div class="row"><button class="btn" type="submit">เปลี่ยนรหัส</button><span class="gmsg" role="status"></span></div></form>
+  ${own?`<h3>เพิ่มลูกค้า (องค์กร)</h3><form id="fOrg"><div class="row"><input name="name" placeholder="ชื่อบริษัทหรือบ้าน" required aria-label="ชื่อองค์กร"><button class="btn" type="submit">เพิ่ม</button><span class="gmsg" role="status"></span></div></form>
+  <h3>เพิ่มไซต์</h3><form id="fSite"><div class="fields"><label class="f">ลูกค้า<select name="orgId" id="gOrgs" required></select></label><label class="f">ชื่อไซต์<input name="name" required></label>
+  <label class="f">ประเภท<select name="type"><option value="home">บ้าน</option><option value="shop">ร้านค้า</option><option value="factory">โรงงาน</option></select></label>
+  <label class="f">ขนาดแผง (kWp)<input name="kwp" type="number" step="0.5" min="0.5" required></label><label class="f">แบตเตอรี่ (kWh)<input name="batteryKwh" type="number" step="1" min="0" value="0"></label></div>
+  <div class="row"><button class="btn" type="submit">เพิ่มไซต์</button><span class="gmsg" role="status"></span></div></form>`:''}
+  ${mng&&real.length?`<h3>Gateway ของไซต์</h3><form id="fDev"><div class="row"><select name="site" aria-label="ไซต์">${opts}</select><input name="name" placeholder="ชื่ออุปกรณ์ เช่น GW-1" required aria-label="ชื่ออุปกรณ์"><button class="btn" type="submit">สร้าง token</button></div>
+  <p class="gmsg" role="status"></p></form>`:''}
+  ${admin?`<h3>เชิญผู้ใช้</h3><form id="fInv"><div class="fields"><label class="f">อีเมล<input name="email" type="email" required></label>
+  <label class="f">บทบาท<select name="role">${(own?['viewer','customer_admin','installer','owner']:['viewer','customer_admin']).map(r=>`<option value="${r}">${ROLE_TH[r]}</option>`).join('')}</select></label>
+  ${own?'<label class="f">ลูกค้า<select name="orgId" id="gOrgs2"><option value="">(ไม่ระบุ สำหรับเจ้าของ/ช่าง)</option></select></label>':''}</div>
+  <div class="row"><button class="btn" type="submit">สร้างลิงก์เชิญ</button></div><p class="gmsg" role="status" style="word-break:break-all"></p></form>`:''}
+  <div class="row" style="margin-top:16px"><button class="btn" id="gOut">ออกจากระบบ</button><button class="btn" id="gOutAll">ออกจากทุกอุปกรณ์</button></div>`);
+  const q=s=>ov.querySelector(s),msg=(f,t)=>{q(f+' .gmsg').textContent=t};
+  q('#gClose').onclick=closeGate;
+  q('#gLine').onclick=async()=>{const r=await api('/api/line/link-code',{});q('#gLineCode').textContent=r.status===200?r.body.code:errText(r)};
+  if(q('#gUnline'))q('#gUnline').onclick=async()=>{await api('/api/line/link',undefined,'DELETE');LIVE.user.lineLinked=false;showAccount()};
+  q('#fPw').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const r=await api('/auth/password',d);msg('#fPw',r.status===200?'เปลี่ยนแล้ว อุปกรณ์อื่นถูกออกจากระบบ':errText(r));if(r.status===200)e.target.reset()};
+  if(own){api('/api/orgs').then(r=>{const o=(r.body||[]).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');q('#gOrgs').innerHTML=o;q('#gOrgs2')?.insertAdjacentHTML('beforeend',o)});
+    q('#fOrg').onsubmit=async e=>{e.preventDefault();const r=await api('/api/orgs',{name:new FormData(e.target).get('name').trim()});if(r.status===201){showAccount()}else msg('#fOrg',errText(r))};
+    q('#fSite').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const r=await api('/api/sites',{orgId:d.orgId,name:d.name.trim(),type:d.type,kwp:+d.kwp,batteryKwh:+d.batteryKwh||0});
+      if(r.status===201){await startLive();showAccount()}else msg('#fSite',errText(r))}}
+  if(q('#fDev'))q('#fDev').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const r=await api(`/api/sites/${encodeURIComponent(d.site)}/devices`,{name:d.name.trim()});
+    msg('#fDev',r.status===201?`Token ของ ${r.body.name}: ${r.body.token} — คัดลอกไปใส่ในไฟล์ตั้งค่า gateway ตอนนี้ ระบบจะไม่แสดงอีก`:errText(r));q('#fDev .gmsg').classList.add('gkey')};
+  if(q('#fInv'))q('#fInv').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(!d.orgId)delete d.orgId;const r=await api('/api/invites',d);
+    msg('#fInv',r.status===201?`ส่งลิงก์นี้ให้ผู้ได้รับเชิญ (ใช้ได้ครั้งเดียว ภายใน 72 ชั่วโมง): ${r.body.link}`:errText(r))};
+  q('#gOut').onclick=async()=>{await api('/auth/logout',{});stopLive();location.hash='#overview';location.reload()};
+  q('#gOutAll').onclick=async()=>{await api('/auth/logout-all',{});stopLive();location.reload()}}
+$('acctBtn').onclick=showAccount;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&LIVE.on&&!ov.hidden&&ov.querySelector('#gClose'))closeGate()});
+
+async function boot(){const inv=new URLSearchParams(location.search).get('invite');
+  const r=await api('/api/me');
+  if(r.status===0||r.status===404)return; // ไม่มีเซิร์ฟเวอร์: ใช้ข้อมูลจำลอง
+  if(inv)return showInvite(inv);
+  if(r.status===200)return startLive();
+  if(r.status===403&&r.body?.mfa==='required')return showMfa();
+  if(r.status===403&&r.body?.mfa==='setup')return showMfaSetup();
+  showLogin()}
+boot();
 
 renderSizes();fillSel();
 if(!location.hash)history.replaceState(null,'','#overview');
