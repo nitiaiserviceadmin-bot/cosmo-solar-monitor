@@ -1,5 +1,5 @@
 # Build from the repository root:  docker build -f server/Dockerfile .
-FROM node:22-alpine
+FROM node:25-alpine
 ENV NODE_ENV=production
 WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
