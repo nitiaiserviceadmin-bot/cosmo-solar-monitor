@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmo Solar Monitor</title>
+<meta name="claude:search" content="Cosmo Solar Monitor แอพติดตามระบบโซลาร์เซลล์ภาษาไทย รวมแดชบอร์ดผังการไหลของไฟฟ้าแบบสด กราฟพลังงานรายวัน รายเดือน รายปี การเปรียบเทียบหลายไซต์ สถานะอินเวอร์เตอร์ ระบบแจ้งเตือน และเครื่องคำนวณความคุ้มค่าการติดโซลาร์ ใช้ข้อมูลจำลองและนำเข้าไฟล์ CSV ของจริงได้ Solar monitoring dashboard, PV monitoring app, solar ROI calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Prompt:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f3f0,#07090e);--card:light-dark(#ffffff,#10131b);--ink:light-dark(#11131a,#eef0f5);--mut:light-dark(#646a78,#9097a8);
+--line:light-dark(#e6e3dd,#1f2532);--deep:#0c0f17;--deep2:#171c28;--sun:#ff7a3d;--sun2:#ffb648;--grad:linear-gradient(120deg,#ff5f3d,#ff9a3d 55%,#ffc95c);
+--pv:light-dark(#e8590c,#ff8a4c);--load:light-dark(#0e7490,#4cc9f0);--grid:light-dark(#6b7280,#9aa3b5);--bat:light-dark(#0f9d74,#3ee0a1);--exp:light-dark(#7c3aed,#b197fc);
+--bad:light-dark(#d92d20,#ff6b5f);--warn:light-dark(#b45309,#fbbf24);--ok:light-dark(#0f9d74,#34d399)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Prompt,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.15;margin:0;letter-spacing:-.01em}
+h2{font-size:clamp(22px,3vw,30px)}h3{font-size:18px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.scroll{overflow-x:auto}
+header{background:radial-gradient(900px 260px at 88% -40%,rgba(255,122,61,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 62% 18%,#fff6,transparent),radial-gradient(1.5px 1.5px at 40% 70%,#fff5,transparent),#0c0f17;color:#fff;padding:14px max(4vw,16px) 0;border-bottom:1px solid #1f2532}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;max-width:1240px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:12px;font-family:Sora,Prompt,sans-serif;line-height:1}
+.logo svg{width:40px;height:40px}.logo b{font-size:22px;font-weight:700;letter-spacing:.02em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}.logo span{display:block;font-size:12px;font-weight:500;color:#9097a8;letter-spacing:.04em;margin-top:4px}
+.top .sp{flex:1}
+.top select{background:#151a25;border:1px solid #2a3142;border-radius:10px;padding:8px 10px;min-height:44px;color:#fff}
+.clock{font-variant-numeric:tabular-nums;color:#b8bfcc;font-size:15px}
+nav{display:flex;gap:4px;max-width:1240px;margin:10px auto 0;overflow-x:auto}
+nav a{flex:none;color:#9aa1b2;text-decoration:none;padding:12px 14px;border-bottom:3px solid transparent;font-weight:500}
+nav a[aria-current=page]{color:#fff;border-image:var(--grad) 1}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+section[data-view]{display:none}section[data-view].on{display:block}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 1px 2px rgba(16,19,27,.04),0 8px 24px -12px rgba(16,19,27,.12)}
+.card h3{margin-bottom:10px}
+.kpi .l{color:var(--mut);font-size:14px}.kpi .v{font-family:Sora,Prompt,sans-serif;letter-spacing:-.02em;font-size:30px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}.kpi .v small{font-size:15px;color:var(--mut);font-weight:500;margin-left:4px}.kpi .s{font-size:14px;color:var(--mut)}
+.hero{margin:0}
+[hidden]{display:none!important}
+.flowcard{background:radial-gradient(600px 300px at 15% 0%,rgba(255,122,61,.16),transparent 70%),linear-gradient(160deg,#161b27,#0b0e15);color:#fff;border-radius:24px;padding:18px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;border:1px solid #242b3b;box-shadow:0 20px 50px -24px rgba(0,0,0,.55)}
+@media(max-width:820px){.flowcard{grid-template-columns:minmax(0,1fr)}}
+.flowcard svg{width:100%;height:auto;display:block}
+.side{display:grid;gap:10px;align-content:start}
+.side .kpi{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:12px 16px}
+.side .kpi .l,.side .kpi .s,.side .kpi .v small{color:#9aa1b2}
+.tag{display:inline-block;font-size:13px;padding:3px 12px;border-radius:99px;background:rgba(255,122,61,.14);color:#ffa26b;font-weight:500;border:1px solid rgba(255,122,61,.3)}
+.note{font-size:13px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;flex-wrap:wrap}
+.seg button,.seg label{border:0;background:none;padding:8px 14px;border-radius:9px;min-height:40px;display:flex;align-items:center}
+.seg button[aria-pressed=true],.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg label{padding:0}.seg label span{padding:8px 14px;border-radius:9px;min-height:40px;display:flex;align-items:center}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}.seg input:disabled+span{opacity:.35}
+.seg input:focus-visible+span{outline:3px solid var(--sun)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 16px;min-height:44px;font-weight:500}
+.btn.pri{background:var(--grad);border:0;color:#fff;box-shadow:0 6px 18px -8px #ff6b3d}
+.chart{width:100%;height:260px;display:block;touch-action:pan-y}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--mut);font-weight:500;font-size:14px}
+td.n,th.n{text-align:right}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;border-radius:9px;background:var(--grad)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.st-ok{color:var(--ok)}.st-warn{color:var(--warn)}.st-bad{color:var(--bad)}
+.site{cursor:pointer;text-align:left;width:100%;font:inherit}
+.site[aria-pressed=true]{outline:3px solid var(--sun)}
+.alert{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.alert:last-child{border:0}
+.alert .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-family:Sora,Prompt,sans-serif}
+.lv-bad .ic{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.lv-warn .ic{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.lv-info .ic{background:color-mix(in srgb,var(--load) 18%,transparent);color:var(--load)}
+.alert p{margin:2px 0;font-size:15px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;white-space:pre-wrap;font-size:14px;margin:8px 0}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+label.f input,label.f select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;color:var(--ink)}
+input[type=range]{width:100%;accent-color:#ff7a3d;min-height:32px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+@media(max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
+.big{background:radial-gradient(500px 240px at 100% 0%,rgba(255,122,61,.22),transparent 70%),linear-gradient(160deg,#161b27,#0b0e15);color:#fff;border-radius:24px;padding:24px;border:1px solid #242b3b}
+.big .v{font-family:Sora,Prompt,sans-serif;font-size:clamp(34px,5vw,50px);font-weight:700;line-height:1.05;letter-spacing:-.02em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.big .g4 .kpi .l,.big .g4 .kpi .v small{color:#9aa1b2}
+.best{background:color-mix(in srgb,var(--sun) 14%,transparent)}
+.hint{background:color-mix(in srgb,var(--sun) 16%,transparent);border-radius:10px;padding:8px 12px;font-size:14px}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.15);white-space:nowrap;z-index:5}
+.cw{position:relative}
+details summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+ol{padding-left:22px}ol li{margin:6px 0}
+.flow{stroke-dasharray:6 10;animation:dash 1s linear infinite}
+.flow.rev{animation-direction:reverse}.flow.idle{animation:none;opacity:.25;stroke-dasharray:none}
+@keyframes dash{to{stroke-dashoffset:-16}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc95c"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff4f3d"/></linearGradient></defs><circle cx="20" cy="20" r="9" fill="url(#lg1)"/><ellipse cx="20" cy="20" rx="18" ry="7" fill="none" stroke="#e9ecf3" stroke-opacity=".75" stroke-width="1.6" transform="rotate(-28 20 20)"/><circle cx="35.2" cy="12" r="2.6" fill="#4cc9f0"/><path d="M20 11a9 9 0 0 1 0 18" fill="#000" opacity=".12"/></svg><div><b>COSMO</b><span>Solar Monitor</span></div></div>
+    <span class="tag" id="modeTag">ข้อมูลจำลอง</span>
+    <span class="sp"></span>
+    <label class="clock" for="siteSel" style="position:absolute;left:-9999px">เลือกไซต์</label>
+    <select id="siteSel" aria-label="เลือกไซต์"></select>
+    <span class="clock" id="clock">--</span>
+  </div>
+  <nav id="nav" aria-label="เมนูหลัก">
+    <a href="#overview">ภาพรวม</a><a href="#energy">พลังงาน</a><a href="#sites">หลายไซต์</a><a href="#devices">อุปกรณ์</a><a href="#alerts">แจ้งเตือน <span id="alertCount"></span></a><a href="#calc">คำนวณความคุ้มค่า</a><a href="#data">ข้อมูลและตั้งค่า</a>
+  </nav>
+</header>
+
+<main>
+<!-- ภาพรวม -->
+<section data-view="overview">
+  <div class="hero">
+    <div class="flowcard">
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:4px">
+          <h2 id="ovTitle" style="font-size:22px">กำลังไฟฟ้าตอนนี้</h2>
+          <span class="tag" id="ovState">ผลิตไฟ</span>
+        </div>
+        <svg id="flowSvg" viewBox="0 0 640 330" role="img" aria-label="ผังการไหลของพลังงาน"></svg>
+      </div>
+      <div class="side" id="ovSide"></div>
+    </div>
+  </div>
+  <div class="row" style="margin:16px 0 8px;gap:12px">
+    <label for="timeSlider" class="note" style="font-size:15px">ดูเวลาอื่นของวันนี้</label>
+    <input type="range" id="timeSlider" min="0" max="1435" step="5" style="flex:1;max-width:420px">
+    <span id="timeLbl" class="note" style="font-size:15px;min-width:50px"></span>
+    <button class="btn" id="liveBtn">กลับเป็นเวลาจริง</button>
+  </div>
+  <div class="grid g4" id="ovKpis" style="margin-bottom:16px"></div>
+  <div class="grid g2">
+    <div class="card"><h3>กำลังไฟฟ้าวันนี้ (kW)</h3><div class="cw"><svg class="chart" id="chToday"></svg></div><div class="legend" id="lgToday"></div></div>
+    <div class="card"><h3>ไฟที่ใช้วันนี้มาจากไหน</h3><div id="mixToday"></div>
+      <h3 style="margin-top:18px">ผลผลิต 7 วันล่าสุด (kWh)</h3><div class="cw"><svg class="chart" id="ch7" style="height:190px"></svg></div></div>
+  </div>
+</section>
+
+<!-- พลังงาน -->
+<section data-view="energy">
+  <div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <h2>พลังงานและเงินที่ประหยัด</h2>
+    <div class="row">
+      <div class="seg" id="perSeg"><button data-p="day" aria-pressed="true">วัน</button><button data-p="month">เดือน</button><button data-p="year">ปี</button><button data-p="life">ตลอดอายุ</button></div>
+      <button class="btn" id="prevP" aria-label="ช่วงก่อนหน้า">‹</button><span id="perLbl" style="min-width:120px;text-align:center"></span><button class="btn" id="nextP" aria-label="ช่วงถัดไป">›</button>
+    </div>
+  </div>
+  <div class="grid g4" id="enKpis" style="margin-bottom:16px"></div>
+  <div class="card"><h3 id="enChartT">กราฟ</h3><div class="cw"><svg class="chart" id="chEn" style="height:300px"></svg></div><div class="legend" id="lgEn"></div></div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>สัดส่วนการใช้ไฟ</h3><div id="enMix"></div></div>
+    <div class="card"><h3>ผลต่อสิ่งแวดล้อม</h3><div class="grid g4" id="enEco"></div><p class="note">คิดจากค่าการปล่อยคาร์บอนของไฟฟ้าไทยประมาณ 0.5 kg CO₂ ต่อหน่วย และต้นไม้ 1 ต้นดูดซับราว 9 kg CO₂ ต่อปี (ประมาณการ)</p></div>
+  </div>
+</section>
+
+<!-- หลายไซต์ -->
+<section data-view="sites">
+  <h2 style="margin-bottom:6px">ทุกไซต์ในที่เดียว</h2>
+  <p class="note" style="margin:0 0 14px">เรียงตามประสิทธิภาพ (kWh ต่อ kWp วันนี้) เพื่อให้เห็นไซต์ที่ผลิตต่ำกว่าปกติทันที กดการ์ดเพื่อเปิดไซต์นั้น</p>
+  <div class="grid g2" id="siteCards"></div>
+  <div class="card" style="margin-top:16px"><h3>เทียบผลผลิตรายวัน 14 วัน (kWh ต่อ kWp)</h3><div class="cw"><svg class="chart" id="chSites"></svg></div><div class="legend" id="lgSites"></div></div>
+</section>
+
+<!-- อุปกรณ์ -->
+<section data-view="devices">
+  <h2 style="margin-bottom:14px">อินเวอร์เตอร์และสุขภาพระบบ</h2>
+  <div class="grid g4" id="devKpis" style="margin-bottom:16px"></div>
+  <div class="card"><h3>อินเวอร์เตอร์</h3><div class="scroll"><table class="stack" id="invTbl"></table></div>
+    <p class="note">PR (Performance Ratio) = ไฟที่ผลิตได้จริง ÷ ไฟที่ควรผลิตได้ตามแสงแดดที่วัดได้ ระบบที่ดีมักอยู่ราว 75–85%</p></div>
+  <div class="card" style="margin-top:16px"><h3 id="expT">ผลิตจริงเทียบกับที่ควรได้ (kW)</h3><div class="cw"><svg class="chart" id="chExp"></svg></div><div class="legend" id="lgExp"></div></div>
+</section>
+
+<!-- แจ้งเตือน -->
+<section data-view="alerts">
+  <div class="grid g2">
+    <div class="card"><h3>การแจ้งเตือนตอนนี้</h3><div id="alertList"></div></div>
+    <div class="card"><h3>ตั้งเกณฑ์แจ้งเตือน</h3>
+      <div class="fields">
+        <label class="f">PR ต่ำกว่า (%)<input type="number" id="thPr" min="40" max="95" value="75"></label>
+        <label class="f">อินเวอร์เตอร์ต่ำกว่าตัวอื่น (%)<input type="number" id="thDev" min="5" max="50" value="15"></label>
+        <label class="f">แบตเตอรี่ต่ำกว่า (%)<input type="number" id="thBat" min="5" max="60" value="20"></label>
+        <label class="f">ดึงไฟจากการไฟฟ้าเกิน (kW)<input type="number" id="thImp" min="0" value="150"></label>
+      </div>
+      <h3 style="margin-top:18px">ข้อความสำหรับส่งเข้า LINE</h3>
+      <pre id="lineMsg"></pre>
+      <div class="row"><button class="btn pri" id="copyLine">คัดลอกข้อความ</button><span class="note" id="copyLineOk"></span></div>
+      <p class="note">การส่ง LINE อัตโนมัติต้องมีเซิร์ฟเวอร์เล็กๆ ที่เรียก LINE Messaging API (LINE Notify ปิดบริการแล้วตั้งแต่ มี.ค. 2568) หน้านี้เตรียมข้อความให้พร้อมส่ง</p>
+    </div>
+  </div>
+</section>
+
+<!-- คำนวณ -->
+<section data-view="calc">
+  <h2 style="margin-bottom:6px">ติดโซลาร์แล้วคุ้มไหม</h2>
+  <p class="note" style="margin:0 0 14px">คิดครบกว่าเครื่องคำนวณทั่วไป: ค่าบำรุงรักษา ค่าเปลี่ยนอินเวอร์เตอร์ ขายไฟส่วนเกิน แบตเตอรี่ และมูลค่าเงินตามเวลา (NPV, IRR)</p>
+  <div class="calc">
+    <div class="card">
+      <h3>บ้านหรือกิจการของคุณ</h3>
+      <div class="row" style="margin-bottom:12px"><div class="seg">
+        <label><input type="radio" name="cType" id="ctHome" value="home" checked><span>บ้านพักอาศัย</span></label>
+        <label><input type="radio" name="cType" id="ctBiz" value="biz"><span>ธุรกิจ / โรงงาน</span></label></div></div>
+      <label class="f">ค่าไฟต่อเดือน (บาท) <b id="billV" style="color:var(--ink)"></b><input type="range" id="bill" min="500" max="200000" step="100" value="3500"></label>
+      <label class="f" id="bizRateW" hidden>ค่าไฟเฉลี่ยต่อหน่วย (บาท)<input type="number" id="bizRate" step="0.05" value="4.60"></label>
+      <label class="f" style="margin-top:8px">สัดส่วนไฟที่ใช้ตอนกลางวัน <b id="dayV" style="color:var(--ink)"></b><input type="range" id="dayShare" min="10" max="95" value="55"></label>
+      <div class="row" style="margin:10px 0"><span class="note" style="font-size:14px">ระบบไฟ</span><div class="seg">
+        <label><input type="radio" name="phase" id="ph1" value="1" checked><span>1 เฟส</span></label>
+        <label><input type="radio" name="phase" id="ph3" value="3"><span>3 เฟส</span></label></div></div>
+      <h3 style="margin-top:14px">ระบบโซลาร์</h3>
+      <div class="seg" id="sizeSeg" style="margin-bottom:8px"></div>
+      <div class="fields">
+        <label class="f">ราคาติดตั้ง รวม VAT (บาท)<input type="number" id="price" step="1000"></label>
+        <label class="f">แสงแดดเฉลี่ย (ชม./วัน)<input type="number" id="sunH" step="0.1" min="3" max="6" value="4.3"></label>
+        <label class="f">แบตเตอรี่ (kWh)<select id="battKwh"><option value="0">ไม่มี</option><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="30">30</option></select></label>
+        <label class="f">ราคาแบตเตอรี่ (บาท/kWh)<input type="number" id="battPrice" step="500" value="12000"></label>
+      </div>
+      <label class="row" style="margin:12px 0;min-height:44px"><input type="checkbox" id="exportOn" checked style="width:22px;height:22px">ขายไฟส่วนเกินคืนการไฟฟ้า</label>
+      <div class="fields">
+        <label class="f">ราคารับซื้อ (บาท/หน่วย)<input type="number" id="exportRate" step="0.05" value="2.20"></label>
+        <label class="f">สัญญารับซื้อ (ปี)<input type="number" id="exportYears" value="20"></label>
+      </div>
+      <details style="margin-top:10px"><summary>สมมติฐานอื่นๆ (ปรับได้)</summary>
+        <div class="fields">
+          <label class="f">ค่าไฟขึ้นต่อปี (%)<input type="number" id="growth" step="0.5" value="3"></label>
+          <label class="f">แผงเสื่อมต่อปี (%)<input type="number" id="degr" step="0.1" value="0.5"></label>
+          <label class="f">ประสิทธิภาพระบบ (%)<input type="number" id="eff" value="80"></label>
+          <label class="f">บำรุงรักษาต่อปี (บาท)<input type="number" id="maint" step="500" value="2000"></label>
+          <label class="f">เปลี่ยนอินเวอร์เตอร์ปีที่<input type="number" id="invYear" value="12"></label>
+          <label class="f">ค่าอินเวอร์เตอร์ใหม่ (บาท/kW)<input type="number" id="invCost" step="500" value="3500"></label>
+          <label class="f">อัตราคิดลด (%)<input type="number" id="disc" step="0.5" value="5"></label>
+        </div>
+      </details>
+    </div>
+    <div class="grid" style="gap:16px">
+      <div class="big">
+        <div class="note" style="color:#b9cbe3;font-size:15px">ประหยัดและรายได้ปีแรก</div>
+        <div class="v" id="cHero">–</div>
+        <div id="cHeroS" style="color:#dbe6f5;margin-bottom:14px"></div>
+        <div class="grid g4" id="cKpis"></div>
+      </div>
+      <div class="hint" id="cHint" hidden></div>
+      <div class="card"><h3>เงินสะสม 25 ปี (หักทุกค่าใช้จ่ายแล้ว)</h3><div class="cw"><svg class="chart" id="chCash"></svg></div><div class="legend" id="lgCash"></div></div>
+      <div class="card"><h3>เทียบทุกขนาดระบบ</h3><div class="scroll"><table class="stack" id="sizeTbl"></table></div><p class="note">บ้านพักอาศัยคิดรายได้ขายไฟเฉพาะส่วนของระบบไม่เกิน 10 kW ตามเงื่อนไขโครงการโซลาร์ภาคประชาชน (ควรตรวจสอบเงื่อนไขล่าสุดกับการไฟฟ้า) แถวที่ไฮไลต์คือขนาดที่ได้ NPV สูงสุด ราคาแพ็กเกจอ้างอิงตลาด ธ.ค. 2569 ขนาดใหญ่ประมาณที่ 22 บาท/วัตต์ ราคาแบตเตอรี่เป็นค่าประมาณ ผลลัพธ์เป็นการประเมินเบื้องต้น ไม่ใช่คำแนะนำทางวิศวกรรม</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ข้อมูล -->
+<section data-view="data">
+  <div class="grid g2">
+    <div class="card"><h3>ตั้งค่าไซต์ที่เลือก</h3>
+      <div class="fields">
+        <label class="f">ชื่อไซต์<input id="sName"></label>
+        <label class="f">ขนาดแผง (kWp)<input type="number" id="sKwp" step="0.5"></label>
+        <label class="f">แบตเตอรี่ (kWh)<input type="number" id="sBat" step="1"></label>
+        <label class="f">ค่าไฟเฉลี่ย (บาท/หน่วย)<input type="number" id="sRate" step="0.05"></label>
+        <label class="f">ราคาขายไฟคืน (บาท/หน่วย)<input type="number" id="sExp" step="0.05"></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="sSave">บันทึก</button><button class="btn" id="sReset">คืนค่าเริ่มต้น</button><span class="note" id="sOk"></span></div>
+      <p class="note">ค่าที่บันทึกเก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
+    </div>
+    <div class="card"><h3>นำเข้าข้อมูลจริงจากไฟล์ CSV</h3>
+      <p style="margin-top:0">ดาวน์โหลดไฟล์จากแอพอินเวอร์เตอร์ของคุณ (FusionSolar, SolarMAN, ShinePhone ฯลฯ) แล้วจัดคอลัมน์ให้เป็น</p>
+      <pre>time,pv_kw,load_kw,grid_kw,soc
+2026-12-19 06:00,0.0,1.2,1.2,35
+2026-12-19 06:05,0.1,1.1,1.0,35</pre>
+      <p class="note">grid_kw และ soc ไม่บังคับ ถ้าไม่มี grid_kw แอพจะคำนวณให้ จะได้ไซต์ใหม่ชื่อ "ข้อมูลของฉัน"</p>
+      <div class="row"><input type="file" id="csvIn" accept=".csv,text/csv" class="btn"></div>
+      <p id="csvMsg" class="note" role="status"></p>
+      <h3 style="margin-top:16px">ส่งออกข้อมูลวันนี้</h3>
+      <div class="row"><button class="btn" id="copyCsv">คัดลอก CSV ของไซต์นี้</button><span class="note" id="copyCsvOk"></span></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>เชื่อมกับระบบจริงแบบอัตโนมัติ</h3>
+    <ol>
+      <li><b>อ่านค่าจากอุปกรณ์</b>: ใช้ Cloud API ของอินเวอร์เตอร์ (Huawei FusionSolar, SolarMAN/Deye, Growatt, SMA) หรืออ่าน Modbus จากอินเวอร์เตอร์และมิเตอร์ด้วย ESP32 หรือ Raspberry Pi</li>
+      <li><b>เก็บข้อมูล</b>: ส่งค่าทุก 1–5 นาทีเข้าฐานข้อมูลเวลา (เช่น InfluxDB หรือ PostgreSQL) ผ่าน Node-RED หรือสคริปต์เล็กๆ</li>
+      <li><b>แสดงผล</b>: ให้แอพนี้อ่านข้อมูลจากฐานข้อมูลแทนข้อมูลจำลอง รูปแบบคอลัมน์เดียวกับ CSV ด้านบน</li>
+      <li><b>แจ้งเตือน</b>: เซิร์ฟเวอร์ตรวจเกณฑ์เดียวกับหน้าแจ้งเตือน แล้วส่ง LINE ผ่าน Messaging API</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const fk=n=>Math.abs(n)>=10000?fmt(n/1000,1)+'k':fmt(n);
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const WD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const CO2=0.5, TREE=9;
+
+/* ---------- แบบจำลอง ---------- */
+const DEF_SITES=[
+ {id:'f1',name:'โรงงานบางนา',type:'factory',kwp:200,bat:100,batKw:50,rate:4.2,exp:0,since:'2024-03-01',seed:3,
+  inv:[{n:'INV-01',kw:50,h:1},{n:'INV-02',kw:50,h:1},{n:'INV-03',kw:50,h:.78,note:'สตริง 2 ผลิตต่ำ'},{n:'INV-04',kw:50,h:1,off:true}]},
+ {id:'h1',name:'บ้านลำลูกกา',type:'home',kwp:10,bat:10,batKw:5,rate:4.4,exp:2.2,since:'2023-12-08',seed:7,
+  inv:[{n:'INV-01',kw:10,h:1}]},
+ {id:'s1',name:'ร้านค้าเชียงใหม่',type:'shop',kwp:30,bat:0,batKw:0,rate:4.5,exp:0,since:'2025-06-15',seed:11,
+  inv:[{n:'INV-01',kw:15,h:1},{n:'INV-02',kw:15,h:.97}]}];
+let SITES=JSON.parse(JSON.stringify(DEF_SITES));
+const saved=store.get('sm.sites',{});
+SITES.forEach(s=>Object.assign(s,saved[s.id]||{}));
+let cur=store.get('sm.cur','f1'); if(!SITES.find(s=>s.id===cur))cur='f1';
+const site=()=>SITES.find(s=>s.id===cur);
+
+const rand=n=>{const x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)};
+const SEASON=[.95,1,1.05,1.04,.96,.9,.88,.85,.86,.92,.95,.94];
+const dayIdx=d=>Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);
+const dateOf=i=>{const u=new Date(i*864e5);return new Date(u.getUTCFullYear(),u.getUTCMonth(),u.getUTCDate())};
+const sunH=m=>m<=360||m>=1110?0:Math.sin(Math.PI*(m-360)/750)**1.3;
+function sky(s,day,m){const c=1-.05*(1+Math.sin(m/23+day+s.seed))-.04*(1+Math.sin(m/7.3+day*1.7+s.seed*2.1));
+  const wf=.68+.32*rand(day+s.seed*101);return sunH(m)*c*wf*SEASON[dateOf(day).getMonth()]}
+function loadKw(s,day,m){const wd=dateOf(day).getDay(),h=m/60,n=1+.06*Math.sin(m/11+day+s.seed);
+  if(s.type==='factory'){const work=wd!==0&&h>=7.5&&h<18.5;const peak=s.kwp*.9;return (peak*.22+(work?peak*.68*(h>=12&&h<13?.7:1):wd===6&&h>=8&&h<12?peak*.3:0))*n}
+  if(s.type==='shop'){const open=h>=9&&h<20.5;return (s.kwp*.08+(open?s.kwp*.45*(1+.25*Math.sin((h-9)/11.5*Math.PI)):0))*n}
+  const ac=h>=11&&h<16?1.6:0,eve=h>=18&&h<23?2.6:0,night=h<6||h>=23?1.1:.5;return (.35+ac+eve+night)*n*(wd===0||wd===6?1.2:1)}
+const invActive=(s,day)=>s.inv.map(v=>v.off&&day>=dayIdx(new Date())-1?0:v.h);
+const cache=new Map();
+function series(s,day){
+  const k=s.id+':'+day+':'+s.kwp+':'+s.bat;if(cache.has(k))return cache.get(k);
+  if(s.real){const r=s.real.days[day];if(r){cache.set(k,r);return r}}
+  const N=288,o={m:[],pv:[],load:[],bat:[],grid:[],soc:[],irr:[],exp:[]},act=invActive(s,day),tot=s.inv.reduce((a,v)=>a+v.kw,0);
+  let soc=s.bat?.4:0;
+  for(let i=0;i<N;i++){const m=i*5+2.5,sk=sky(s,day,m);
+    const pv=s.kwp*.82*sk*s.inv.reduce((a,v,j)=>a+v.kw/tot*act[j],0),ld=loadKw(s,day,m);
+    let b=0;
+    if(s.bat){const sur=pv-ld;if(sur>0)b=Math.min(sur,s.batKw,(.95-soc)*s.bat*12);else if(m>=16*60||m<6*60)b=-Math.min(-sur,s.batKw,Math.max(0,(soc-.15)*s.bat*12));b=Math.max(b,-ld);soc+=b/12/s.bat}
+    o.m.push(m);o.pv.push(pv);o.load.push(ld);o.bat.push(b);o.grid.push(ld-pv+b);o.soc.push(soc*100);o.irr.push(1000*sk*1.04)}
+  cache.set(k,o);return o}
+function totals(s,day,upto=1440){const o=series(s,day);let t={pv:0,load:0,imp:0,exp:0,self:0,chg:0,dis:0,irr:0};
+  for(let i=0;i<o.m.length;i++){if(o.m[i]>upto)break;const h=5/60,g=o.grid[i];
+    t.pv+=o.pv[i]*h;t.load+=o.load[i]*h;if(g>0)t.imp+=g*h;else t.exp+=-g*h;if(o.bat[i]>0)t.chg+=o.bat[i]*h;else t.dis+=-o.bat[i]*h;t.irr+=o.irr[i]*h/1000}
+  t.self=Math.max(0,t.pv-t.exp-t.chg)+t.dis;t.self=Math.min(t.self,t.load);t.save=t.self*s.rate+t.exp*s.exp;return t}
+function add(a,b){for(const k in b)a[k]=(a[k]||0)+b[k];return a}
+
+/* ---------- เวลา ---------- */
+let offset=0;
+const now=()=>new Date(Date.now()+offset);
+const minOf=d=>d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
+function at(s,day,m){const o=series(s,day);let i=Math.min(o.m.length-1,Math.max(0,Math.floor(m/5)));
+  const j=1+(Math.random()*2-1)*.015;return {pv:o.pv[i]*j,load:o.load[i]*j,bat:o.bat[i],grid:o.load[i]*j-o.pv[i]*j+o.bat[i],soc:o.soc[i],irr:o.irr[i]}}
+
+/* ---------- กราฟ SVG ---------- */
+const charts={};
+function chart(id,def){charts[id]=def;draw(id)}
+function draw(id){const svg=$(id),d=charts[id];if(!svg||!d||!svg.clientWidth)return;
+  const W=svg.clientWidth,H=svg.clientHeight||260,L=48,R=10,T=10,B=28,iw=W-L-R,ih=H-T-B;
+  const n=d.labels.length;let mx=0,mn=0;
+  d.series.forEach(s=>s.v.forEach((v,i)=>{let t=v;if(d.stack&&s.type==='bar'){t=d.series.filter(z=>z.type==='bar'&&z.v[i]>0).reduce((a,z)=>a+z.v[i],0)}mx=Math.max(mx,t);mn=Math.min(mn,v)}));
+  if(d.max)mx=Math.max(mx,d.max);if(mx===mn)mx=mn+1;
+  const step=nice((mx-mn)/4),top=Math.ceil(mx/step)*step,bot=Math.floor(mn/step)*step;
+  const y=v=>T+ih-(v-bot)/(top-bot)*ih,bw=iw/n,x=i=>L+bw*(i+.5);
+  let g='';for(let v=bot;v<=top+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"${v===0?' stroke-width="1.5"':''}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${step<1?fmt(v,step<.1?2:1):fk(v)}</text>`;
+  const every=Math.ceil(n/Math.max(2,Math.floor(iw/60)));
+  d.labels.forEach((l,i)=>{if(i%every===0)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(l)}</text>`});
+  const bars=d.series.filter(s=>s.type==='bar');const base=new Array(n).fill(0);
+  bars.forEach((s,k)=>{s.v.forEach((v,i)=>{let x0,w;if(d.stack){x0=x(i)-bw*.36;w=bw*.72}else{w=bw*.8/bars.length;x0=x(i)-bw*.4+k*w}
+    const b0=d.stack?base[i]:0,y1=y(b0+Math.max(v,0)),y0=y(b0+Math.min(v,0));g+=`<rect x="${x0}" y="${Math.min(y1,y0)}" width="${Math.max(1,w-1)}" height="${Math.max(0,Math.abs(y0-y1))}" rx="2" fill="var(${s.c})"/>`;if(d.stack&&v>0)base[i]+=v})});
+  d.series.filter(s=>s.type!=='bar').forEach(s=>{const p=s.v.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    if(s.type==='area')g+=`<polygon points="${x(0)},${y(0)} ${p} ${x(n-1)},${y(0)}" fill="var(${s.c})" opacity=".16"/>`;
+    g+=`<polyline points="${p}" fill="none" stroke="var(${s.c})" stroke-width="2.2"${s.dash?' stroke-dasharray="5 4"':''} stroke-linejoin="round"/>`});
+  if(d.mark!=null)g+=`<line x1="${x(d.mark)}" x2="${x(d.mark)}" y1="${T}" y2="${T+ih}" stroke="var(--sun)" stroke-width="2"/>`;
+  g+=`<line id="${id}-h" x1="0" x2="0" y1="${T}" y2="${T+ih}" stroke="var(--mut)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  svg.innerHTML=g;
+  svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left-L)/bw)));
+    const h=$(id+'-h');h.setAttribute('x1',x(i));h.setAttribute('x2',x(i));h.setAttribute('visibility','visible');
+    let tip=svg.parentNode.querySelector('.tip');if(!tip){tip=document.createElement('div');tip.className='tip';svg.parentNode.appendChild(tip)}
+    tip.innerHTML='<b>'+esc(d.labels[i])+'</b>'+d.series.map(s=>`<br><span class="dot" style="background:var(${s.c})"></span>${esc(s.name)}: ${fmt(s.v[i],1)} ${esc(d.unit||'')}`).join('');
+    const tx=Math.min(e.clientX-r.left+12,W-tip.offsetWidth-4);tip.style.left=Math.max(0,tx)+'px';tip.style.top='8px';tip.hidden=false};
+  svg.onpointerleave=()=>{const t=svg.parentNode.querySelector('.tip');if(t)t.hidden=true;const h=$(id+'-h');if(h)h.setAttribute('visibility','hidden')}}
+function nice(r){const p=10**Math.floor(Math.log10(r||1)),f=r/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+const legend=(id,ss)=>{$(id).innerHTML=ss.map(s=>`<span><i style="background:var(${s.c})"></i>${esc(s.name)}</span>`).join('')};
+const chartRO=new ResizeObserver(es=>es.forEach(e=>draw(e.target.id)));
+document.querySelectorAll('.chart').forEach(c=>chartRO.observe(c));
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
+
+/* ---------- ผังการไหล ---------- */
+function flowSvg(v,s){
+  const P={pv:[110,70],bat:[110,262],load:[530,262],grid:[530,70],hub:[320,166]};
+  const line=(a,kw,rev,key)=>{const[x,y]=P[a],[hx,hy]=P.hub,act=Math.abs(kw)>.05;
+    return `<path d="M${x} ${y} L${x} ${hy} L${hx} ${hy}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><path class="flow ${act?'':'idle'} ${rev?'rev':''}" d="M${x} ${y} L${x} ${hy} L${hx} ${hy}" fill="none" stroke="${key}" stroke-width="4" stroke-linecap="round"/>`};
+  const lab=(x,y,t,val,c,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="#9aa1b2" font-size="15">${t}</text><text x="${x}" y="${y+26}" text-anchor="${anchor}" fill="${c}" font-size="24" font-family="Sora,Prompt" font-weight="600">${fmt(Math.abs(val),Math.abs(val)<100?2:1)} kW</text>`;
+  const sunUp=v.irr>5;
+  let g=`<defs><linearGradient id="pnl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3a67"/><stop offset="1" stop-color="#121a33"/></linearGradient></defs>`;
+  g+=line('pv',v.pv,false,'#ff8a4c');
+  if(s.bat)g+=line('bat',v.bat,v.bat>0,'#3ee0a1');
+  g+=line('load',v.load,true,'#4cc9f0');
+  g+=line('grid',v.grid,v.grid<0,v.grid<0?'#b197fc':'#9aa3b5');
+  // hub inverter
+  g+=`<rect x="290" y="132" width="60" height="68" rx="10" fill="#e8eef7"/><rect x="300" y="144" width="40" height="18" rx="3" fill="#0c0f17"/><text x="320" y="158" text-anchor="middle" fill="#3ee0a1" font-size="11">ON</text><circle cx="320" cy="182" r="7" fill="#ff7a3d"/>`;
+  // sun + panel
+  g+=`<circle cx="44" cy="34" r="${sunUp?18:12}" fill="${sunUp?'url(#lg1)':'#4b5263'}" opacity="${sunUp?1:.6}"/>`;
+  g+=`<path d="M74 92 L96 44 H176 L154 92 Z" fill="url(#pnl)" stroke="#c7d6ec" stroke-width="2"/><path d="M85 68 H165 M122 44 L109 92 M149 44 L136 92 M101 44 L86 76" stroke="#5b6fa8" stroke-width="1.2"/><rect x="118" y="92" width="6" height="14" fill="#8aa0bf"/>`;
+  g+=lab(220,40,'แผงโซลาร์',v.pv,'#ff8a4c','start');
+  // grid tower
+  g+=`<path d="M530 26 L512 110 M530 26 L548 110 M516 52 H544 M519 70 H541 M514 88 H546 M518 52 L540 70 M542 52 L520 70" stroke="#c7d6ec" stroke-width="2.5" fill="none"/>`;
+  g+=lab(490,40,v.grid>=0?'ดึงจากการไฟฟ้า':'ขายคืนการไฟฟ้า',v.grid,v.grid<0?'#b197fc':'#e8eef7','end');
+  // building
+  const home=s.type==='home';
+  g+=home?`<path d="M496 262 L530 232 L564 262 V300 H496 Z" fill="#e8eef7"/><rect x="520" y="274" width="20" height="26" fill="#0c0f17"/>`
+          :`<path d="M488 300 V258 L510 246 V258 L532 246 V258 L554 246 V230 H568 V300 Z" fill="#e8eef7"/><rect x="498" y="272" width="14" height="12" fill="#0c0f17"/><rect x="522" y="272" width="14" height="12" fill="#0c0f17"/><rect x="546" y="272" width="14" height="12" fill="#0c0f17"/>`;
+  g+=lab(470,262,home?'บ้าน':s.type==='shop'?'ร้านค้า':'โรงงาน',v.load,'#4cc9f0','end');
+  if(s.bat){const lv=Math.max(0,Math.min(100,v.soc));
+    g+=`<rect x="84" y="236" width="52" height="66" rx="8" fill="#e8eef7"/><rect x="100" y="230" width="20" height="8" rx="2" fill="#e8eef7"/><rect x="90" y="${242+54*(1-lv/100)}" width="40" height="${54*lv/100}" rx="4" fill="#3ee0a1"/>`;
+    g+=lab(150,250,'แบตเตอรี่ '+fmt(lv)+'%',v.bat,'#3ee0a1','start')}
+  else g+=`<text x="110" y="290" text-anchor="middle" fill="#7f93b0" font-size="14">ไม่มีแบตเตอรี่</text>`;
+  return g}
+
+/* ---------- ภาพรวม ---------- */
+let simMin=null;
+function renderOverview(){
+  const s=site(),d=now(),day=dayIdx(d),m=simMin??minOf(d),v=at(s,day,m),t=totals(s,day,m);
+  $('flowSvg').innerHTML=flowSvg(v,s);
+  $('ovState').textContent=v.pv>.05?'กำลังผลิตไฟ':'ไม่มีแดด';
+  $('timeSlider').value=Math.round(m/5)*5;$('timeLbl').textContent=hm(m);$('liveBtn').hidden=simMin==null;
+  const selfPct=t.load?Math.min(100,t.self/t.load*100):0;
+  $('ovSide').innerHTML=[
+    ['ผลิตวันนี้',fmt(t.pv,t.pv<100?1:0),'kWh',`${fmt(t.pv/s.kwp,2)} kWh/kWp`],
+    ['ประหยัดวันนี้',fmt(t.save),'บาท',`ค่าไฟ ${fmt(s.rate,2)} บาท/หน่วย`+(s.exp?` · ขายคืน ${fmt(s.exp,2)}`:'')],
+    ['ใช้ไฟจากโซลาร์',fmt(selfPct),'%',`ของไฟที่ใช้ทั้งหมดวันนี้`],
+    ['แสงแดด',fmt(v.irr),'W/m²',`ขนาดระบบ ${fmt(s.kwp,1)} kWp`]
+  ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}<small>${k[2]}</small></div><div class="s">${esc(k[3])}</div></div>`).join('');
+  const life=lifetime(s);
+  $('ovKpis').innerHTML=[
+    ['ผลิตสะสมทั้งหมด',fk(life.pv),'kWh','ตั้งแต่ '+fmtDate(s.since)],
+    ['ประหยัดสะสม',fk(life.save),'บาท','ประมาณจากค่าไฟเฉลี่ย'],
+    ['ลด CO₂ สะสม',fmt(life.pv*CO2/1000,1),'ตัน',`เท่ากับปลูกต้นไม้ ${fmt(life.pv*CO2/TREE/Math.max(1,life.years))} ต้น`],
+    ['ซื้อไฟวันนี้',fmt(t.imp,1),'kWh',t.exp>0.05?`ขายคืน ${fmt(t.exp,1)} kWh`:'ไม่มีไฟส่วนเกิน']
+  ].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}<small>${k[2]}</small></div><div class="s">${esc(k[3])}</div></div>`).join('');
+  const o=series(s,day),lab=o.m.map(hm),ss=[{name:'โซลาร์',c:'--pv',type:'area',v:o.pv},{name:'การใช้ไฟ',c:'--load',type:'line',v:o.load},{name:'การไฟฟ้า (+ซื้อ / −ขาย)',c:'--grid',type:'line',v:o.grid,dash:1}];
+  if(s.bat)ss.push({name:'แบตเตอรี่ (+ชาร์จ)',c:'--bat',type:'line',v:o.bat});
+  chart('chToday',{labels:lab,series:ss,unit:'kW',mark:Math.floor(m/5)});legend('lgToday',ss);
+  const full=totals(s,day,m),tot=full.load||1;
+  $('mixToday').innerHTML=[['จากโซลาร์โดยตรง',full.self-full.dis,'--pv'],['จากแบตเตอรี่',full.dis,'--bat'],['ซื้อจากการไฟฟ้า',full.imp,'--grid']].filter(r=>r[1]>.01||r[0]!=='จากแบตเตอรี่').map(r=>
+   `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>${r[0]}</span><b>${fmt(r[1],1)} kWh · ${fmt(r[1]/tot*100)}%</b></div><div class="bar"><i style="width:${r[1]/tot*100}%;background:var(${r[2]})"></i></div></div>`).join('');
+  const d7=[],l7=[];for(let i=6;i>=0;i--){const dd=day-i;d7.push(totals(s,dd,i?1440:m).pv);const dt=dateOf(dd);l7.push(WD[dt.getDay()]+' '+dt.getDate())}
+  chart('ch7',{labels:l7,series:[{name:'ผลผลิต',c:'--pv',type:'bar',v:d7}],unit:'kWh'});
+}
+const fmtDate=s=>{const d=new Date(s+'T00:00:00');return d.getDate()+' '+MONTHS[d.getMonth()]+' '+(d.getFullYear()+543)};
+function lifetime(s){const k='life:'+s.id+s.kwp+s.bat;if(cache.has(k))return cache.get(k);
+  const a=dayIdx(new Date(s.since+'T00:00:00')),b=dayIdx(now());let t={pv:0,save:0};
+  for(let d=a;d<b;d+=10){const x=totals(s,d);const w=Math.min(10,b-d);t.pv+=x.pv*w;t.save+=x.save*w}
+  t.years=(b-a)/365;cache.set(k,t);return t}
+
+/* ---------- พลังงาน ---------- */
+let per='day',perOff=0;
+function renderEnergy(){
+  const s=site(),d=now(),today=dayIdx(d);let labels=[],rows=[],T={},title='';
+  if(per==='day'){const day=today+perOff,dt=dateOf(day),upto=perOff===0?minOf(d):1440,o=series(s,day);
+    T=totals(s,day,upto);title=WD[dt.getDay()]+' '+dt.getDate()+' '+MONTHS[dt.getMonth()]+' '+(dt.getFullYear()+543);
+    labels=o.m.map(hm);const cut=v=>v.map((x,i)=>o.m[i]<=upto?x:0);
+    const ss=[{name:'โซลาร์',c:'--pv',type:'area',v:cut(o.pv)},{name:'การใช้ไฟ',c:'--load',type:'line',v:cut(o.load)},{name:'ซื้อจากการไฟฟ้า',c:'--grid',type:'line',v:cut(o.grid.map(g=>Math.max(0,g))),dash:1}];
+    chart('chEn',{labels,series:ss,unit:'kW'});legend('lgEn',ss);$('enChartT').textContent='กำลังไฟฟ้าตลอดวัน (kW)'}
+  else{
+    let buckets=[];
+    if(per==='month'){const base=new Date(d.getFullYear(),d.getMonth()+perOff,1),n=new Date(base.getFullYear(),base.getMonth()+1,0).getDate();
+      title=MONTHS[base.getMonth()]+' '+(base.getFullYear()+543);
+      for(let i=1;i<=n;i++){const day=dayIdx(new Date(base.getFullYear(),base.getMonth(),i));if(day>today)break;buckets.push({l:String(i),days:[day],w:1})}}
+    else if(per==='year'){const y=d.getFullYear()+perOff;title='ปี '+(y+543);
+      for(let mo=0;mo<12;mo++){const f=dayIdx(new Date(y,mo,1)),n=new Date(y,mo+1,0).getDate();if(f>today)break;const last=Math.min(f+n-1,today);const ds=[];for(let k=f;k<=last;k+=3)ds.push(k);buckets.push({l:MONTHS[mo],days:ds,w:(last-f+1)/ds.length})}}
+    else{const a=new Date(s.since+'T00:00:00');title='ตั้งแต่ '+fmtDate(s.since);
+      for(let y=a.getFullYear();y<=d.getFullYear();y++){const f=Math.max(dayIdx(new Date(y,0,1)),dayIdx(a)),l=Math.min(dayIdx(new Date(y,11,31)),today);const ds=[];for(let k=f;k<=l;k+=7)ds.push(k);buckets.push({l:String(y+543),days:ds,w:(l-f+1)/ds.length})}}
+    const pv=[],self=[],exp=[],ld=[];
+    buckets.forEach(b=>{const t={};b.days.forEach(day=>add(t,totals(s,day,day===today?minOf(d):1440)));for(const k in t)t[k]*=b.w;add(T,t);
+      pv.push(t.pv||0);self.push(Math.min(t.self||0,t.pv||0));exp.push(t.exp||0);ld.push(t.load||0)});
+    labels=buckets.map(b=>b.l);
+    const ss=[{name:'โซลาร์ที่ใช้เอง',c:'--pv',type:'bar',v:self},{name:'ขายคืน / ชาร์จแบต',c:'--exp',type:'bar',v:pv.map((p,i)=>Math.max(0,p-self[i]))},{name:'การใช้ไฟทั้งหมด',c:'--load',type:'line',v:ld}];
+    chart('chEn',{labels,series:ss,unit:'kWh',stack:1});legend('lgEn',ss);$('enChartT').textContent='พลังงาน (kWh)'}
+  $('perLbl').textContent=title;$('nextP').disabled=perOff>=0||per==='life';$('prevP').disabled=per==='life';
+  const u=v=>v>=10000?[fmt(v/1000,1),'MWh']:[fmt(v,v<100?1:0),'kWh'];
+  const k=[['ผลิตได้',...u(T.pv||0),`${fmt((T.pv||0)/s.kwp,1)} kWh/kWp`],['ใช้ไฟทั้งหมด',...u(T.load||0),`พึ่งตัวเองได้ ${fmt(T.load?T.self/T.load*100:0)}%`],['ซื้อจากการไฟฟ้า',...u(T.imp||0),`ขายคืน ${u(T.exp||0).join(' ')}`],['ประหยัดได้',fk(T.save||0),'บาท',s.exp?'รวมรายได้ขายไฟคืน':'คิดจากไฟที่ใช้เอง']];
+  $('enKpis').innerHTML=k.map(x=>`<div class="card kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}<small>${x[2]}</small></div><div class="s">${esc(x[3])}</div></div>`).join('');
+  const L=T.load||1,P=T.pv||1;
+  $('enMix').innerHTML=[['ไฟที่ใช้มาจากโซลาร์และแบต',(T.self||0)/L,'--pv'],['ไฟที่ใช้มาจากการไฟฟ้า',(T.imp||0)/L,'--grid'],['ไฟโซลาร์ที่ได้ใช้เอง',Math.min(1,((T.self||0)-(T.dis||0)+(T.chg||0))/P),'--bat'],['ไฟโซลาร์ที่ขายคืน',(T.exp||0)/P,'--exp']].map(r=>
+   `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${r[0]}</span><b>${fmt(r[1]*100)}%</b></div><div class="bar"><i style="width:${Math.min(100,r[1]*100)}%;background:var(${r[2]})"></i></div></div>`).join('');
+  const co=(T.pv||0)*CO2;
+  $('enEco').innerHTML=[['ลด CO₂',co>=1000?fmt(co/1000,2):fmt(co),co>=1000?'ตัน':'kg'],['เทียบต้นไม้ 1 ปี',fmt(co/TREE),'ต้น'],['เทียบถ่านหิน',fmt((T.pv||0)*.4,0),'kg']].map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}<small>${x[2]}</small></div></div>`).join('');
+}
+
+/* ---------- หลายไซต์ ---------- */
+function renderSites(){
+  const d=now(),day=dayIdx(d),m=minOf(d);
+  const rows=SITES.map(s=>{const t=totals(s,day,m),v=at(s,day,m),exp=s.kwp*t.irr*.85;return {s,t,v,spec:t.pv/s.kwp,pr:exp>0.01?t.pv/(s.kwp*t.irr)*100:null,al:alertsFor(s).filter(a=>a.lv!=='info').length}}).sort((a,b)=>b.spec-a.spec);
+  $('siteCards').innerHTML=rows.map(r=>`<button class="card site" data-id="${esc(r.s.id)}" aria-pressed="${r.s.id===cur}">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(r.s.name)}</h3><span class="${r.al?'st-warn':'st-ok'}">${r.al?'⚠ '+r.al+' แจ้งเตือน':'● ปกติ'}</span></div>
+    <div class="note" style="margin-bottom:8px">${fmt(r.s.kwp,1)} kWp${r.s.bat?' · แบต '+fmt(r.s.bat)+' kWh':''}${r.s.real?' · ข้อมูลจริง':''}</div>
+    <div class="grid g4" style="gap:8px">
+      <div class="kpi"><div class="l">ตอนนี้</div><div class="v" style="font-size:24px">${fmt(r.v.pv,1)}<small>kW</small></div></div>
+      <div class="kpi"><div class="l">วันนี้</div><div class="v" style="font-size:24px">${fmt(r.t.pv,1)}<small>kWh</small></div></div>
+      <div class="kpi"><div class="l">ต่อ kWp</div><div class="v" style="font-size:24px">${fmt(r.spec,2)}</div></div>
+      <div class="kpi"><div class="l">PR</div><div class="v" style="font-size:24px">${r.pr==null?'–':fmt(r.pr)}<small>%</small></div></div>
+    </div>
+    <div class="bar" style="margin-top:10px"><i style="width:${Math.min(100,r.v.pv/r.s.kwp*100)}%"></i></div><div class="note">กำลังผลิต ${fmt(r.v.pv/r.s.kwp*100)}% ของขนาดระบบ</div></button>`).join('');
+  document.querySelectorAll('.site').forEach(b=>b.onclick=()=>{setSite(b.dataset.id);location.hash='overview'});
+  const labels=[],cols=['--pv','--load','--bat','--exp'];for(let i=13;i>=0;i--){const dt=dateOf(day-i);labels.push(dt.getDate()+' '+MONTHS[dt.getMonth()])}
+  const ss=SITES.map((s,j)=>({name:s.name,c:cols[j%4],type:'line',v:labels.map((_,i)=>totals(s,day-13+i,i===13?m:1440).pv/s.kwp)}));
+  chart('chSites',{labels,series:ss,unit:'kWh/kWp'});legend('lgSites',ss);
+}
+
+/* ---------- อุปกรณ์ ---------- */
+function invRows(s){const d=now();let day=dayIdx(d),m=minOf(d),t=totals(s,day,m),yest=false;if(t.pv<.05*s.kwp){day--;m=1440;t=totals(s,day,m);yest=true}const act=invActive(s,day),tot=s.inv.reduce((a,v)=>a+v.kw,0),v=at(s,day,m);
+  const clear=s.inv.map(x=>x.kw/tot);
+  const rows=s.inv.map((x,j)=>{const share=clear[j]*act[j]/s.inv.reduce((a,y,k)=>a+clear[k]*act[k],0)||0;
+    const today=t.pv*share,spec=today/x.kw,pr=t.irr>.05?today/(x.kw*t.irr)*100:null,temp=28+v.irr/1000*22+j;return {x,kw:v.pv*share,today,spec,pr,temp,act:act[j]}});
+  const specs=rows.filter(r=>r.act>0).map(r=>r.spec).sort((a,b)=>a-b),med=specs[Math.floor(specs.length/2)]||0;
+  rows.forEach(r=>{r.dev=med?(r.spec/med-1)*100:0;r.st=r.act===0?'bad':r.dev<-($('thDev').valueAsNumber||15)?'warn':'ok'});return {rows,t,med,yest,day,m}}
+function renderDevices(){
+  const s=site(),{rows,t,yest,day,m}=invRows(s),wd=yest?'เมื่อวาน':'วันนี้',pr=t.irr>.05?t.pv/(s.kwp*t.irr)*100:null;
+  const lost=rows.reduce((a,r)=>a+(r.st!=='ok'?Math.max(0,(r.x.kw*(rows.find(z=>z.st==='ok')?.spec||0))-r.today):0),0);
+  $('devKpis').innerHTML=[[yest?'PR เมื่อวาน (ยังไม่มีแดดวันนี้)':'PR วันนี้',pr==null?'–':fmt(pr),'%',pr!=null&&pr<($('thPr').valueAsNumber||75)?'ต่ำกว่าเกณฑ์':'อยู่ในเกณฑ์'],['อินเวอร์เตอร์ทำงาน',rows.filter(r=>r.act>0).length+'/'+rows.length,'เครื่อง',''],[yest?'ไฟที่เสียไปเมื่อวาน':'ไฟที่เสียไปวันนี้',fmt(lost,1),'kWh',`ประมาณ ${fmt(lost*s.rate)} บาท`],['แสงแดดสะสม',fmt(t.irr,2),'kWh/m²',wd]]
+   .map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}<small>${k[2]}</small></div><div class="s">${esc(k[3])}</div></div>`).join('');
+  $('invTbl').innerHTML=`<thead><tr><th>เครื่อง</th><th>สถานะ</th><th class="n">ตอนนี้ (kW)</th><th class="n">${wd} (kWh)</th><th class="n">kWh/kWp</th><th class="n">PR</th><th class="n">อุณหภูมิ</th><th>เทียบตัวอื่น</th></tr></thead><tbody>`+
+   rows.map(r=>`<tr><td><b>${esc(r.x.n)}</b> · ${fmt(r.x.kw)} kW</td><td class="st-${r.st}">${r.st==='bad'?'ขาดการเชื่อมต่อ':r.st==='warn'?esc(r.x.note||'ผลิตต่ำ'):'ปกติ'}</td><td class="n">${fmt(r.kw,1)}</td><td class="n">${fmt(r.today,1)}</td><td class="n">${fmt(r.spec,2)}</td><td class="n">${r.pr==null?'–':fmt(r.pr)+'%'}</td><td class="n">${r.act?fmt(r.temp)+'°C':'–'}</td><td><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${Math.max(0,Math.min(100,100+r.dev))}%;background:var(--${r.st==='ok'?'ok':r.st==='warn'?'warn':'bad'})"></i></div><span style="min-width:48px;text-align:right">${r.act?(r.dev>=0?'+':'')+fmt(r.dev)+'%':'–'}</span></div></td></tr>`).join('')+'</tbody>';
+  const o=series(s,day),exp=o.irr.map(i=>s.kwp*i/1000*.85),cut=v=>v.map((x,i)=>o.m[i]<=m?x:0);
+  const ss=[{name:'ควรผลิตได้ (PR 85%)',c:'--grid',type:'line',v:cut(exp),dash:1},{name:'ผลิตจริง',c:'--pv',type:'area',v:cut(o.pv)}];
+  $('expT').textContent='ผลิตจริงเทียบกับที่ควรได้ '+wd+' (kW)';chart('chExp',{labels:o.m.map(hm),series:ss,unit:'kW'});legend('lgExp',ss);
+}
+
+/* ---------- แจ้งเตือน ---------- */
+function alertsFor(s){const out=[],d=now(),day=dayIdx(d),m=minOf(d),{rows,t,yest}=invRows(s),v=at(s,day,m),wd=yest?'เมื่อวาน':'วันนี้';
+  rows.forEach(r=>{if(r.st==='bad')out.push({lv:'bad',s,t:`${r.x.n} ขาดการเชื่อมต่อ`,d:'ไม่มีข้อมูลจากอินเวอร์เตอร์ ตรวจไฟเลี้ยงและสัญญาณ Wi-Fi/RS485 ก่อน',since:'ตั้งแต่เช้า'});
+    else if(r.st==='warn')out.push({lv:'warn',s,t:`${r.x.n} ผลิตต่ำกว่าตัวอื่น ${fmt(-r.dev)}%`,d:'อาจมีสตริงหลุด ฟิวส์ขาด เงาบัง หรือแผงสกปรก ควรเช็คแรงดันแต่ละสตริง',since:wd})});
+  const pr=t.irr>.3?t.pv/(s.kwp*t.irr)*100:null;
+  if(pr!=null&&pr<($('thPr').valueAsNumber||75))out.push({lv:'warn',s,t:`PR ${wd} ${fmt(pr)}% ต่ำกว่าเกณฑ์`,d:'ระบบผลิตได้น้อยกว่าที่ควรตามแสงแดด ถ้าต่ำหลายวันติดกัน แนะนำล้างแผง',since:wd});
+  if(s.bat&&v.soc<($('thBat').valueAsNumber||20))out.push({lv:'warn',s,t:`แบตเตอรี่เหลือ ${fmt(v.soc)}%`,d:'แบตใกล้ถึงระดับตัด ระบบจะดึงไฟจากการไฟฟ้าแทน',since:hm(m)});
+  if(v.grid>($('thImp').valueAsNumber||150))out.push({lv:'info',s,t:`ดึงไฟจากการไฟฟ้า ${fmt(v.grid)} kW`,d:'เกินเกณฑ์ที่ตั้งไว้ ระวังค่า Demand Charge ของเดือนนี้',since:hm(m)});
+  return out}
+function renderAlerts(){
+  const all=SITES.flatMap(alertsFor),ic={bad:'!',warn:'!',info:'i'};
+  $('alertList').innerHTML=all.length?all.map(a=>`<div class="alert lv-${a.lv}"><div class="ic">${ic[a.lv]}</div><div><b>${esc(a.t)}</b><p class="note" style="margin:0">${esc(a.s.name)} · ${esc(a.since)}</p><p>${esc(a.d)}</p></div></div>`).join(''):'<p>ทุกไซต์ทำงานปกติ</p>';
+  const d=now();
+  $('lineMsg').textContent=`☀️ Cosmo Solar Monitor ${d.getDate()} ${MONTHS[d.getMonth()]} ${hm(minOf(d))}\n`+SITES.map(s=>{const t=totals(s,dayIdx(d),minOf(d));return `• ${s.name}: ผลิต ${fmt(t.pv,1)} kWh ประหยัด ${fmt(t.save)} บาท`}).join('\n')+(all.length?'\n\nแจ้งเตือน:\n'+all.map(a=>`⚠ ${a.s.name} - ${a.t}`).join('\n'):'\n\nทุกไซต์ปกติ');
+}
+function updateBadge(){const n=SITES.flatMap(alertsFor).filter(a=>a.lv!=='info').length;$('alertCount').textContent=n?'('+n+')':''}
+
+/* ---------- เครื่องคำนวณ ---------- */
+const TARIFF={ft:.1623,vat:.07,t11:{service:8.19,bands:[[15,2.3488],[10,2.9882],[175,3],[200,4.1584],[Infinity,4.3583]]},t12:{service:24.62,bands:[[200,3],[200,4.1584],[Infinity,4.3583]]}};
+function mb(u,t){let e=0,l=u;for(const[s,p]of t.bands){const x=Math.min(l,s);e+=x*p;l-=x;if(l<=0)break}return(e+t.service+u*TARIFF.ft)*(1+TARIFF.vat)}
+function ufb(b,t){if(b<=mb(0,t))return 0;let lo=0,hi=2e5;for(let i=0;i<60;i++){const m=(lo+hi)/2;mb(m,t)<b?lo=m:hi=m}return lo}
+const PRICES={1:{3:97000,5:128000,10:223000,15:330000,20:440000,25:550000},3:{5:151000,10:235000,15:332000,20:440000,25:550000,30:660000,50:1050000,100:2000000}};
+const SIZES=[3,5,10,15,20,25,30,50,100];
+let kWp=5,priceEdited=false;
+function sim(o){
+  const home=o.type==='home';let t,units,rate;
+  if(home){t=ufb(o.bill,TARIFF.t11)<=150?TARIFF.t11:TARIFF.t12;units=ufb(o.bill,t)}else{rate=o.bizRate;units=o.bill/rate}
+  const capex=o.price+o.batt*o.battPrice;let cum=-capex,npv=-capex,rows=[],pb=null,dpb=null,dcum=-capex,disE=0,disC=capex,co=0,y1=null;
+  for(let y=1;y<=25;y++){const g=(1+o.growth/100)**(y-1),prod=o.kwp*o.sun*365*o.eff/100*(1-o.degr/100)**(y-1),pm=prod/12;
+    const day=units*o.ds/100,self=Math.min(pm,day),sur=pm-self,bs=o.batt?Math.min(o.batt*.9*30.4,sur,units-day):0,off=self+bs;
+    const save=(home?(mb(units,t)-mb(units-off,t)):off*rate)*12*g;
+    const ex=o.exportOn&&y<=o.exportYears?(sur-bs)*12*o.exportRate*(home?Math.min(1,10/o.kwp):1):0;
+    const cost=o.maint*1.02**(y-1)+(y===o.invYear?o.invCost*o.kwp:0)+(o.batt&&y===12?o.batt*o.battPrice*.6:0);
+    const cash=save+ex-cost,df=(1+o.disc/100)**y;
+    if(y===1)y1={save,ex,cost,prod,off:off*12,sur:(sur-bs)*12,units};
+    const prev=cum;cum+=cash;if(pb==null&&cum>=0)pb=y-1+(-prev)/(cash||1);
+    const pd=dcum;dcum+=cash/df;if(dpb==null&&dcum>=0)dpb=y-1+(-pd)/(cash/df||1);
+    npv+=cash/df;disE+=prod/df;disC+=cost/df;co+=prod*CO2/1000;rows.push({y,cash,cum})}
+  let lo=-.9,hi=1,irr=null;const f=r=>rows.reduce((a,x)=>a+x.cash/(1+r)**x.y,-capex);
+  if(f(lo)*f(hi)<0){for(let i=0;i<80;i++){const mid=(lo+hi)/2;f(lo)*f(mid)<=0?hi=mid:lo=mid}irr=(lo+hi)/2*100}
+  return {capex,pb,dpb,npv,irr,net:cum,lcoe:disC/disE,co,rows,y1,units}}
+function calcIn(){const ph=document.querySelector('input[name=phase]:checked').value,type=document.querySelector('input[name=cType]:checked').value;
+  return {type,ph,bill:+$('bill').value,bizRate:$('bizRate').valueAsNumber||4.6,ds:+$('dayShare').value,kwp:kWp,price:$('price').valueAsNumber||0,sun:$('sunH').valueAsNumber||4.3,
+   batt:+$('battKwh').value,battPrice:$('battPrice').valueAsNumber||0,exportOn:$('exportOn').checked,exportRate:$('exportRate').valueAsNumber||0,exportYears:$('exportYears').valueAsNumber||0,
+   growth:$('growth').valueAsNumber||0,degr:$('degr').valueAsNumber||0,eff:$('eff').valueAsNumber||80,maint:$('maint').valueAsNumber||0,invYear:$('invYear').valueAsNumber||12,invCost:$('invCost').valueAsNumber||0,disc:$('disc').valueAsNumber||0}}
+function sizesFor(ph){return SIZES.filter(s=>PRICES[ph][s])}
+function renderSizes(){const ph=document.querySelector('input[name=phase]:checked').value,list=sizesFor(ph);if(!list.includes(kWp)){kWp=list.reduce((a,b)=>Math.abs(b-kWp)<Math.abs(a-kWp)?b:a);priceEdited=false}
+  $('sizeSeg').innerHTML=list.map(s=>`<label><input type="radio" name="size" id="sz${s}" value="${s}"${s===kWp?' checked':''}><span>${s} kWp</span></label>`).join('');
+  if(!priceEdited)$('price').value=PRICES[ph][kWp]}
+function renderCalc(){
+  const o=calcIn(),r=sim(o),y=r.y1;
+  $('bizRateW').hidden=o.type==='home';$('billV').textContent=fmt(o.bill)+' บาท';$('dayV').textContent=o.ds+'%';
+  $('cHero').textContent=fmt(y.save+y.ex)+' บาท';
+  $('cHeroS').textContent=`เฉลี่ย ${fmt((y.save+y.ex)/12)} บาท/เดือน · ลดค่าไฟ ${fmt(Math.min(100,y.save/(o.bill*12)*100))}%`+(y.ex>0?` · ขายไฟ ${fmt(y.ex)} บาท/ปี`:'');
+  $('cKpis').innerHTML=[['คืนทุน',r.pb==null?'เกิน 25':fmt(r.pb,1),'ปี',r.dpb==null?'':`คิดค่าเงิน ${fmt(r.dpb,1)} ปี`],['กำไรสุทธิ 25 ปี',fk(r.net),'บาท',`NPV ${fk(r.npv)} บาท`],['IRR',r.irr==null?'–':fmt(r.irr,1),'%','ผลตอบแทนต่อปี'],['ต้นทุนไฟโซลาร์',fmt(r.lcoe,2),'บาท/หน่วย',`ผลิต ${fmt(y.prod)} kWh/ปี`]]
+   .map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v" style="font-size:26px">${k[1]}<small>${k[2]}</small></div><div class="s" style="color:#b9cbe3">${esc(k[3])}</div></div>`).join('');
+  const surPct=y.prod?y.sur/y.prod*100:0;
+  $('cHint').hidden=surPct<25;$('cHint').textContent=`ไฟที่ผลิตได้ราว ${fmt(surPct)}% เกินกว่าที่ใช้ตอนกลางวัน`+(o.exportOn?` ส่วนนี้ขายได้เพียง ${fmt(o.exportRate,2)} บาท/หน่วย ลองลดขนาดระบบหรือเพิ่มแบตเตอรี่แล้วดูตารางเทียบด้านล่าง`:' และไม่ได้เงิน ลองเปิดขายไฟคืนหรือลดขนาดระบบ');
+  const ss=[{name:'เงินสะสม (บาท)',c:'--pv',type:'bar',v:r.rows.map(x=>x.cum)}];
+  chart('chCash',{labels:r.rows.map(x=>'ปี '+x.y),series:ss,unit:'บาท'});legend('lgCash',[{name:'ต่ำกว่า 0 = ยังไม่คืนทุน, สูงกว่า 0 = กำไร',c:'--pv'}]);
+  const res=sizesFor(o.ph).map(s=>{const rr=sim({...o,kwp:s,price:s===kWp?o.price:PRICES[o.ph][s]});return {s,rr}});const best=res.reduce((a,b)=>b.rr.npv>a.rr.npv?b:a);
+  $('sizeTbl').innerHTML='<thead><tr><th>ขนาด</th><th class="n">ราคา</th><th class="n">ได้ปีแรก</th><th class="n">คืนทุน</th><th class="n">NPV</th><th class="n">IRR</th></tr></thead><tbody>'+
+   res.map(({s,rr})=>`<tr class="${s===best.s?'best':''}"><td><b>${s} kWp</b>${s===kWp?' (เลือกอยู่)':''}</td><td class="n">${fk(rr.capex)}</td><td class="n">${fmt(rr.y1.save+rr.y1.ex)}</td><td class="n">${rr.pb==null?'>25':fmt(rr.pb,1)+' ปี'}</td><td class="n">${fk(rr.npv)}</td><td class="n">${rr.irr==null?'–':fmt(rr.irr,1)+'%'}</td></tr>`).join('')+'</tbody>';
+}
+
+/* ---------- ข้อมูล ---------- */
+function fillSettings(){const s=site();$('sName').value=s.name;$('sKwp').value=s.kwp;$('sBat').value=s.bat;$('sRate').value=s.rate;$('sExp').value=s.exp}
+function persist(){const o={};SITES.filter(s=>!s.real).forEach(s=>{o[s.id]={name:s.name,kwp:s.kwp,bat:s.bat,batKw:s.batKw,rate:s.rate,exp:s.exp}});store.set('sm.sites',o)}
+function parseCsv(txt){const lines=txt.trim().split(/\r?\n/),h=lines[0].toLowerCase().split(',').map(x=>x.trim());const ix=k=>h.indexOf(k);
+  if(ix('time')<0||ix('pv_kw')<0||ix('load_kw')<0)throw new Error('ต้องมีคอลัมน์ time, pv_kw และ load_kw');
+  const days={};let n=0,maxPv=0;
+  for(const ln of lines.slice(1)){const c=ln.split(',');const ts=new Date(c[ix('time')].trim().replace(' ','T'));if(isNaN(ts))continue;
+    const pv=+c[ix('pv_kw')]||0,ld=+c[ix('load_kw')]||0,gr=ix('grid_kw')>=0&&c[ix('grid_kw')]!==''?+c[ix('grid_kw')]:ld-pv,soc=ix('soc')>=0?+c[ix('soc')]||0:0;
+    const day=dayIdx(ts),o=days[day]||(days[day]={m:[],pv:[],load:[],bat:[],grid:[],soc:[],irr:[]});
+    o.m.push(minOf(ts));o.pv.push(pv);o.load.push(ld);o.grid.push(gr);o.bat.push(gr-ld+pv);o.soc.push(soc);o.irr.push(0);n++;maxPv=Math.max(maxPv,pv)}
+  if(!n)throw new Error('ไม่พบแถวข้อมูลที่อ่านได้');
+  // ข้อมูลจริงไม่มีค่าแสงแดด จึงประมาณจากกำลังผลิตสูงสุด
+  const kwp=Math.max(1,Math.round(maxPv/.8));Object.values(days).forEach(o=>o.irr=o.pv.map(p=>p/kwp/.85*1000));
+  return {days,n,kwp}}
+
+/* ---------- การนำทาง ---------- */
+const VIEWS=['overview','energy','sites','devices','alerts','calc','data'];
+function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'overview'}
+function render(){const v=view();
+  document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
+  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
+  const s=site();$('modeTag').textContent=s.real?'ข้อมูลจริงจาก CSV':'ข้อมูลจำลอง';
+  ({overview:renderOverview,energy:renderEnergy,sites:renderSites,devices:renderDevices,alerts:renderAlerts,calc:renderCalc,data:fillSettings})[v]();updateBadge();
+  const d=now();$('clock').textContent=`${WD[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${hm(minOf(d))}`}
+function fillSel(){$('siteSel').innerHTML=SITES.map(s=>`<option value="${esc(s.id)}"${s.id===cur?' selected':''}>${esc(s.name)}</option>`).join('')}
+function setSite(id){cur=id;store.set('sm.cur',id);fillSel();if(site().real){const ks=Object.keys(site().real.days).map(Number);offset=(Math.max(...ks)-dayIdx(new Date()))*864e5}else offset=0;simMin=null;render()}
+
+/* ---------- เหตุการณ์ ---------- */
+addEventListener('hashchange',render);
+$('siteSel').onchange=e=>setSite(e.target.value);
+$('timeSlider').oninput=e=>{simMin=+e.target.value;renderOverview()};
+$('liveBtn').onclick=()=>{simMin=null;renderOverview()};
+$('perSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;per=b.dataset.p;perOff=0;$('perSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderEnergy()};
+$('prevP').onclick=()=>{perOff--;renderEnergy()};$('nextP').onclick=()=>{perOff=Math.min(0,perOff+1);renderEnergy()};
+['thPr','thDev','thBat','thImp'].forEach(id=>{const v=store.get('sm.'+id,null);if(v!=null)$(id).value=v;$(id).oninput=()=>{store.set('sm.'+id,$(id).value);render()}});
+const copy=(txt,ok)=>{navigator.clipboard.writeText(txt).then(()=>{$(ok).textContent='คัดลอกแล้ว'},()=>{$(ok).textContent='คัดลอกไม่ได้ ลองเลือกข้อความเอง'})};
+$('copyLine').onclick=()=>copy($('lineMsg').textContent,'copyLineOk');
+$('copyCsv').onclick=()=>{const s=site(),d=now(),o=series(s,dayIdx(d)),ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  copy('time,pv_kw,load_kw,grid_kw,soc\n'+o.m.map((m,i)=>`${ds} ${hm(m)},${o.pv[i].toFixed(2)},${o.load[i].toFixed(2)},${o.grid[i].toFixed(2)},${o.soc[i].toFixed(0)}`).join('\n'),'copyCsvOk')};
+$('sSave').onclick=()=>{const s=site();s.name=$('sName').value.trim()||s.name;s.kwp=Math.max(.5,$('sKwp').valueAsNumber||s.kwp);s.bat=Math.max(0,$('sBat').valueAsNumber||0);s.batKw=s.bat/2;s.rate=$('sRate').valueAsNumber||s.rate;s.exp=$('sExp').valueAsNumber||0;
+  const tot=s.inv.reduce((a,v)=>a+v.kw,0);s.inv.forEach(v=>v.kw=v.kw/tot*s.kwp);cache.clear();persist();fillSel();$('sOk').textContent='บันทึกแล้ว'};
+$('sReset').onclick=()=>{const d=DEF_SITES.find(x=>x.id===cur);if(!d)return;Object.assign(site(),JSON.parse(JSON.stringify(d)));cache.clear();persist();fillSel();fillSettings();$('sOk').textContent='คืนค่าแล้ว'};
+$('csvIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=parseCsv(await f.text());
+  SITES=SITES.filter(s=>s.id!=='real');SITES.push({id:'real',name:'ข้อมูลของฉัน',type:'home',kwp:r.kwp,bat:0,batKw:0,rate:4.4,exp:0,since:new Date(Math.min(...Object.keys(r.days).map(Number))*864e5).toISOString().slice(0,10),seed:1,inv:[{n:'ทั้งระบบ',kw:r.kwp,h:1}],real:r});
+  cache.clear();$('csvMsg').textContent=`อ่านได้ ${fmt(r.n)} แถว ${Object.keys(r.days).length} วัน ขนาดระบบประมาณ ${r.kwp} kWp`;setSite('real')}catch(err){$('csvMsg').textContent='อ่านไฟล์ไม่ได้: '+err.message}};
+document.querySelectorAll('input[name=phase]').forEach(r=>r.onchange=()=>{priceEdited=false;renderSizes();renderCalc()});
+document.querySelectorAll('input[name=cType]').forEach(r=>r.onchange=()=>{if(r.value==='biz'&&+$('bill').value<10000)$('bill').value=30000;if(r.value==='biz'){$('ph3').checked=true;$('exportOn').checked=false}renderSizes();renderCalc()});
+$('sizeSeg').onchange=e=>{kWp=+e.target.value;priceEdited=false;$('price').value=PRICES[document.querySelector('input[name=phase]:checked').value][kWp];renderCalc()};
+$('price').oninput=()=>{priceEdited=true;renderCalc()};
+document.querySelectorAll('#calc input,section[data-view=calc] input,section[data-view=calc] select').forEach(el=>{if(!['price'].includes(el.id)&&el.name!=='phase'&&el.name!=='cType'&&el.name!=='size')el.addEventListener('input',renderCalc)});
+
+renderSizes();fillSel();
+if(!location.hash)history.replaceState(null,'','#overview');
+render();
+setInterval(()=>{if(document.hidden)return;const v=view();if(['overview','sites','devices','alerts'].includes(v))render();else{updateBadge()}},3000);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
