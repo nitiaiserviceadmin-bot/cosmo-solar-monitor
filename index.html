@@ -94,6 +94,37 @@ input[type=range]{width:100%;accent-color:#ff7a3d;min-height:32px}
 .gkey:empty{display:none}
 header #acctBtn{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18);min-height:40px}
 .gbrand{font-family:Sora,sans-serif;font-size:20px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.st-ok{background:var(--ok)}.st-warn{background:var(--warn)}.st-bad{background:var(--bad)}.st-off{background:#8a91a3}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
+.mapcard{padding:0;overflow:hidden}
+.mapbox{position:relative;height:min(62vh,560px);min-height:340px;overflow:hidden;background:#1b2130;touch-action:none;cursor:grab;user-select:none}
+.mapbox.drag{cursor:grabbing}
+.tiles img{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}
+:root:not([data-theme=light]) .tiles{filter:brightness(.72) contrast(1.08) saturate(.7)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .tiles{filter:none}}
+.pins{position:absolute;inset:0}
+.pin{position:absolute;transform:translate(-50%,-100%);border:0;background:none;padding:0;width:34px;height:44px;cursor:pointer}
+.pin svg{width:34px;height:44px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.pin.sel svg{transform:scale(1.18);transform-origin:50% 100%}
+.mpop{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 52px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:230px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5)}
+.mpop h3{font-size:16px;margin-bottom:4px}.mpop .row{margin-top:8px}
+.mctl{position:absolute;right:12px;top:12px;display:grid;gap:6px;z-index:2}.mctl .btn{min-height:40px;width:40px;padding:0;font-size:18px}
+.mattr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.75);color:#333;padding:1px 6px;border-radius:6px}.mattr a{color:#333}
+.mitem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.mitem:hover,.mitem.sel{border-color:var(--sun)}.mitem .dot{margin-top:6px;flex:none}.mitem b{display:block}
+.steps{display:grid;gap:16px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
+.step .n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:Sora,sans-serif;font-weight:700;background:var(--line);color:var(--mut)}
+.step.done .n{background:var(--ok);color:#fff}.step.cur .n{background:var(--grad);color:#fff}
+.step h3{margin:8px 0 6px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;display:grid;gap:4px}
+.opt[aria-pressed=true]{border-color:var(--sun);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 22%,transparent)}
+.opt .em{font-size:26px}
+pre.code{background:#0b0e15;color:#e6e9f0;border-radius:12px;padding:12px 14px;overflow:auto;font-size:13px;line-height:1.5;margin:8px 0;white-space:pre}
+.cf label.f{display:grid;gap:4px;font-size:14px}.cf input,.cf select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.okline{color:var(--ok);font-weight:600}.waitline{color:var(--warn);font-weight:600}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
 @media(max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
@@ -126,7 +157,7 @@ ol{padding-left:22px}ol li{margin:6px 0}
     <button class="btn" id="acctBtn" hidden>บัญชี</button>
   </div>
   <nav id="nav" aria-label="เมนูหลัก">
-    <a href="#overview">ภาพรวม</a><a href="#energy">พลังงาน</a><a href="#sites">หลายไซต์</a><a href="#devices">อุปกรณ์</a><a href="#alerts">แจ้งเตือน <span id="alertCount"></span></a><a href="#calc">คำนวณความคุ้มค่า</a><a href="#data">ข้อมูลและตั้งค่า</a>
+    <a href="#overview">ภาพรวม</a><a href="#map">แผนที่</a><a href="#energy">พลังงาน</a><a href="#sites">หลายไซต์</a><a href="#devices">อุปกรณ์</a><a href="#alerts">แจ้งเตือน <span id="alertCount"></span></a><a href="#calc">คำนวณความคุ้มค่า</a><a href="#connect">เชื่อมต่อ</a><a href="#data">ข้อมูลและตั้งค่า</a>
   </nav>
 </header>
 
@@ -182,6 +213,30 @@ ol{padding-left:22px}ol li{margin:6px 0}
   <p class="note" style="margin:0 0 14px">เรียงตามประสิทธิภาพ (kWh ต่อ kWp วันนี้) เพื่อให้เห็นไซต์ที่ผลิตต่ำกว่าปกติทันที กดการ์ดเพื่อเปิดไซต์นั้น</p>
   <div class="grid g2" id="siteCards"></div>
   <div class="card" style="margin-top:16px"><h3>เทียบผลผลิตรายวัน 14 วัน (kWh ต่อ kWp)</h3><div class="cw"><svg class="chart" id="chSites"></svg></div><div class="legend" id="lgSites"></div></div>
+</section>
+
+<!-- แผนที่ -->
+<section data-view="map">
+  <h2 style="margin-bottom:6px">แผนที่ทุกไซต์</h2>
+  <p class="note" style="margin:0 0 14px">สีหมุดบอกสถานะ: <span class="dot st-ok"></span>ปกติ <span class="dot st-warn"></span>ควรตรวจ <span class="dot st-bad"></span>มีปัญหา <span class="dot st-off"></span>ไม่มีข้อมูล · กดหมุดหรือรายชื่อเพื่อดูรายละเอียด</p>
+  <div class="grid g4" id="mapKpis" style="margin-bottom:16px"></div>
+  <div class="mapwrap">
+    <div class="card mapcard">
+      <div id="mapBox" class="mapbox" tabindex="0" aria-label="แผนที่ไซต์ ลากเพื่อเลื่อน ใช้ปุ่ม + − เพื่อซูม">
+        <div class="tiles" id="mapTiles"></div><div class="pins" id="mapPins"></div><div class="mpop" id="mapPop" hidden></div>
+        <div class="mctl"><button class="btn" id="mapIn" aria-label="ซูมเข้า">+</button><button class="btn" id="mapOut" aria-label="ซูมออก">−</button><button class="btn" id="mapFit" aria-label="ดูทุกไซต์">⤢</button></div>
+        <div class="mattr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+      </div>
+    </div>
+    <div class="card maplist"><h3 style="margin-bottom:8px">รายชื่อไซต์</h3><div id="mapList"></div></div>
+  </div>
+</section>
+
+<!-- เชื่อมต่อ -->
+<section data-view="connect">
+  <h2 style="margin-bottom:6px">เชื่อมต่อข้อมูลจริง</h2>
+  <p class="note" style="margin:0 0 14px">ทำตาม 5 ขั้นนี้ทีละไซต์ ใช้เวลาประมาณ 10 นาที</p>
+  <div id="connectBody"></div>
 </section>
 
 <!-- อุปกรณ์ -->
@@ -318,17 +373,17 @@ const CO2=0.5, TREE=9;
 
 /* ---------- แบบจำลอง ---------- */
 const DEF_SITES=[
- {id:'f1',name:'โรงงานบางนา',type:'factory',kwp:200,bat:100,batKw:50,rate:4.2,exp:0,since:'2024-03-01',seed:3,
+ {id:'f1',name:'โรงงานบางนา',lat:13.6675,lng:100.634,type:'factory',kwp:200,bat:100,batKw:50,rate:4.2,exp:0,since:'2024-03-01',seed:3,
   inv:[{n:'INV-01',kw:50,h:1},{n:'INV-02',kw:50,h:1},{n:'INV-03',kw:50,h:.78,note:'สตริง 2 ผลิตต่ำ'},{n:'INV-04',kw:50,h:1,off:true}]},
- {id:'h1',name:'บ้านลำลูกกา',type:'home',kwp:10,bat:10,batKw:5,rate:4.4,exp:2.2,since:'2023-12-08',seed:7,
+ {id:'h1',name:'บ้านลำลูกกา',lat:13.9316,lng:100.7486,type:'home',kwp:10,bat:10,batKw:5,rate:4.4,exp:2.2,since:'2023-12-08',seed:7,
   inv:[{n:'INV-01',kw:10,h:1}]},
- {id:'s1',name:'ร้านค้าเชียงใหม่',type:'shop',kwp:30,bat:0,batKw:0,rate:4.5,exp:0,since:'2025-06-15',seed:11,
+ {id:'s1',name:'ร้านค้าเชียงใหม่',lat:18.7883,lng:98.9853,type:'shop',kwp:30,bat:0,batKw:0,rate:4.5,exp:0,since:'2025-06-15',seed:11,
   inv:[{n:'INV-01',kw:15,h:1},{n:'INV-02',kw:15,h:.97}]}];
 let SITES=JSON.parse(JSON.stringify(DEF_SITES));
 const saved=store.get('sm.sites',{});
 SITES.forEach(s=>Object.assign(s,saved[s.id]||{}));
 let cur=store.get('sm.cur','f1'); if(!SITES.find(s=>s.id===cur))cur='f1';
-const site=()=>SITES.find(s=>s.id===cur);
+const site=()=>SITES.find(s=>s.id===cur)||SITES[0];
 
 const rand=n=>{const x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)};
 const SEASON=[.95,1,1.05,1.04,.96,.9,.88,.85,.86,.92,.95,.94];
@@ -624,13 +679,13 @@ function parseCsv(txt){const lines=txt.trim().split(/\r?\n/),h=lines[0].toLowerC
   return {days,n,kwp}}
 
 /* ---------- การนำทาง ---------- */
-const VIEWS=['overview','energy','sites','devices','alerts','calc','data'];
+const VIEWS=['overview','map','energy','sites','devices','alerts','calc','connect','data'];
 function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'overview'}
 function render(){const v=view();
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
   document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
   const s=site();$('modeTag').textContent=s.live?'ข้อมูลจริง':s.real?'ข้อมูลจริงจาก CSV':'ข้อมูลจำลอง';
-  ({overview:renderOverview,energy:renderEnergy,sites:renderSites,devices:renderDevices,alerts:renderAlerts,calc:renderCalc,data:fillSettings})[v]();updateBadge();
+  ({overview:renderOverview,map:renderMap,connect:renderConnect,energy:renderEnergy,sites:renderSites,devices:renderDevices,alerts:renderAlerts,calc:renderCalc,data:fillSettings})[v]();updateBadge();
   const d=now();$('clock').textContent=`${WD[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${hm(minOf(d))}`}
 function fillSel(){$('siteSel').innerHTML=SITES.map(s=>`<option value="${esc(s.id)}"${s.id===cur?' selected':''}>${esc(s.name)}</option>`).join('')}
 function setSite(id){cur=id;store.set('sm.cur',id);fillSel();if(site().real&&!site().live){const ks=Object.keys(site().real.days).map(Number);offset=(Math.max(...ks)-dayIdx(new Date()))*864e5}else offset=0;simMin=null;render()}
@@ -663,7 +718,7 @@ document.querySelectorAll('#calc input,section[data-view=calc] input,section[dat
 /* ---------- โหมดเชื่อมเซิร์ฟเวอร์ (ข้อมูลจริง) ----------
    เมื่อเปิดจากเซิร์ฟเวอร์ Cosmo (มี /api) จะต้องเข้าสู่ระบบก่อน แล้วแสดงข้อมูลจริงจาก gateway
    เมื่อเปิดจาก GitHub Pages หรือไฟล์เดี่ยว /api ไม่มีอยู่ จึงใช้ข้อมูลจำลองเหมือนเดิม */
-const LIVE={on:false,user:null,timer:0};
+const LIVE={on:false,user:null,timer:0,ov:{}};
 const ROLE_TH={owner:'เจ้าของระบบ',installer:'ช่างติดตั้ง',customer_admin:'ผู้ดูแลของลูกค้า',viewer:'ผู้ดูข้อมูล'};
 async function api(path,body,method){
   const opt={method:method||(body===undefined?'GET':'POST'),credentials:'same-origin',headers:{}};
@@ -719,12 +774,15 @@ async function startLive(){const me=await api('/api/me');if(me.status!==200)retu
   LIVE.on=true;LIVE.user=me.body.user;closeGate();
   const r=await api('/api/sites');const list=r.status===200?r.body:[];
   SITES=list.map(x=>({id:x.id,name:x.name,type:x.type,kwp:x.kwp,bat:x.batteryKwh,batKw:x.batteryKwh/2,rate:x.rate,exp:x.exportRate,since:x.commissioned,seed:1,
-    inv:[{n:'ทั้งระบบ',kw:x.kwp,h:1}],live:true,real:{days:{}}}));
+    inv:[{n:'ทั้งระบบ',kw:x.kwp,h:1}],live:true,real:{days:{}},lat:x.lat??undefined,lng:x.lng??undefined}));
+  {const o=await api('/api/overview');LIVE.ov=o.status===200?Object.fromEntries(o.body.map(x=>[x.id,x])):{}}MAP.ready=false;
   await Promise.all(SITES.map(s=>loadReadings(s,31)));
   $('acctBtn').hidden=false;cache.clear();
   if(!SITES.length){SITES=[{id:'none',name:'ยังไม่มีไซต์',type:'home',kwp:1,bat:0,batKw:0,rate:4.4,exp:0,since:new Date().toISOString().slice(0,10),seed:1,inv:[{n:'-',kw:1,h:1}],live:true,real:{days:{}}}];showAccount()}
   if(!SITES.find(s=>s.id===cur))cur=SITES[0].id;setSite(cur);
-  clearInterval(LIVE.timer);LIVE.timer=setInterval(async()=>{if(document.hidden)return;const s=site();if(s.id==='none')return;await loadReadings(s,1);cache.clear()},60000)}
+  clearInterval(LIVE.timer);LIVE.timer=setInterval(()=>{if(!document.hidden)refreshLive()},60000)}
+async function refreshLive(){const s=site();const o=await api('/api/overview');if(o.status===200)LIVE.ov=Object.fromEntries(o.body.map(x=>[x.id,x]));
+  if(s&&s.id!=='none')await loadReadings(s,1);cache.clear();if(view()==='map')renderMap()}
 function stopLive(){clearInterval(LIVE.timer);LIVE.on=false}
 
 function showAccount(){const u=LIVE.user,admin=['owner','customer_admin'].includes(u.role),own=u.role==='owner',mng=['owner','installer'].includes(u.role);
@@ -776,6 +834,150 @@ async function boot(){const inv=new URLSearchParams(location.search).get('invite
   if(r.status===403&&r.body?.mfa==='setup')return showMfaSetup();
   showLogin()}
 boot();
+
+/* ---------- สถานะไซต์ (ใช้ร่วมกันระหว่างแผนที่และหน้าเชื่อมต่อ) ---------- */
+const ST_TH={ok:'ปกติ',warn:'ควรตรวจ',bad:'มีปัญหา',off:'ไม่มีข้อมูล'},ST_RANK={bad:0,off:1,warn:2,ok:3};
+const ago=ts=>{const m=Math.round((Date.now()-new Date(ts))/6e4);return m<1?'เมื่อสักครู่':m<60?m+' นาทีที่แล้ว':m<1440?Math.floor(m/60)+' ชม. ที่แล้ว':Math.floor(m/1440)+' วันที่แล้ว'};
+function siteStat(s){
+  if(s.live){const o=LIVE.ov[s.id]||{};const fresh=o.lastTs&&Date.now()-new Date(o.lastTs)<30*6e4;
+    return{st:!fresh?'off':o.worst==='bad'?'bad':o.worst?'warn':'ok',kw:fresh?o.pvKw:0,today:o.todayKwh||0,last:o.lastTs,alerts:o.openAlerts||0}}
+  const d=now(),day=dayIdx(d),m=minOf(d),al=alertsFor(s).filter(a=>a.lv!=='info');
+  return{st:al.some(a=>a.lv==='bad')?'bad':al.length?'warn':'ok',kw:at(s,day,m).pv,today:totals(s,day,m).pv,last:d,alerts:al.length}}
+
+/* ---------- แผนที่ (แผนที่ OpenStreetMap แบบเบา ไม่ใช้ไลบรารีภายนอก) ---------- */
+const TS=256,MAP={z:6,cx:0,cy:0,sel:null,ready:false,drag:null,wheel:0};
+const proj=(lat,lng,z)=>{const n=TS*2**z,s=Math.min(.9999,Math.max(-.9999,Math.sin(lat*Math.PI/180)));return[(lng+180)/360*n,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]};
+const placed=()=>SITES.filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng));
+const PIN_C={ok:'#34d399',warn:'#fbbf24',bad:'#ff6b5f',off:'#8a91a3'};
+function mapFit(){const box=$('mapBox'),W=box.clientWidth||800,H=box.clientHeight||480,pts=placed();
+  if(!pts.length){MAP.z=5;[MAP.cx,MAP.cy]=proj(13.2,101,5);return}
+  let z=14;for(;z>3;z--){const xy=pts.map(s=>proj(s.lat,s.lng,z)),xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]);
+    if(Math.max(...xs)-Math.min(...xs)<W-120&&Math.max(...ys)-Math.min(...ys)<H-160)break}
+  const xy=pts.map(s=>proj(s.lat,s.lng,z));MAP.z=z;
+  MAP.cx=(Math.max(...xy.map(p=>p[0]))+Math.min(...xy.map(p=>p[0])))/2;MAP.cy=(Math.max(...xy.map(p=>p[1]))+Math.min(...xy.map(p=>p[1])))/2-20}
+function drawMap(){const box=$('mapBox'),W=box.clientWidth,H=box.clientHeight;if(!W)return;
+  const z=MAP.z,n=2**z,x0=Math.round(MAP.cx-W/2),y0=Math.round(MAP.cy-H/2);let h='';
+  for(let tx=Math.floor(x0/TS);tx<=Math.floor((x0+W)/TS);tx++)for(let ty=Math.floor(y0/TS);ty<=Math.floor((y0+H)/TS);ty++){
+    if(ty<0||ty>=n)continue;h+=`<img alt="" referrerpolicy="strict-origin-when-cross-origin" src="https://tile.openstreetmap.org/${z}/${((tx%n)+n)%n}/${ty}.png" style="left:${tx*TS-x0}px;top:${ty*TS-y0}px">`}
+  $('mapTiles').innerHTML=h;
+  let p='';for(const s of placed()){const[x,y]=proj(s.lat,s.lng,z),st=siteStat(s).st;
+    p+=`<button class="pin${MAP.sel===s.id?' sel':''}" data-id="${esc(s.id)}" style="left:${Math.round(x-x0)}px;top:${Math.round(y-y0)}px" aria-label="${esc(s.name)} ${ST_TH[st]}"><svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43C17 43 3 27 3 17a14 14 0 0 1 28 0c0 10-14 26-14 26z" fill="${PIN_C[st]}" stroke="#0c0f17" stroke-width="2"/><circle cx="17" cy="17" r="6" fill="#0c0f17"/></svg></button>`}
+  $('mapPins').innerHTML=p;$('mapTiles').style.transform=$('mapPins').style.transform='';
+  const pop=$('mapPop'),s=SITES.find(x=>x.id===MAP.sel);
+  if(s&&Number.isFinite(s.lat)){const[x,y]=proj(s.lat,s.lng,z),k=siteStat(s);pop.hidden=false;pop.style.left=Math.round(x-x0)+'px';pop.style.top=Math.round(y-y0)+'px';
+    pop.innerHTML=`<h3>${esc(s.name)}</h3><div class="note"><span class="dot st-${k.st}"></span>${ST_TH[k.st]}${k.alerts?` · แจ้งเตือน ${k.alerts}`:''}</div>
+    <div>ตอนนี้ <b>${fmt(k.kw,1)} kW</b> · วันนี้ <b>${fmt(k.today,1)} kWh</b></div><div class="note">${fmt(s.kwp,1)} kWp${k.last?' · ข้อมูลล่าสุด '+ago(k.last):''}</div>
+    <div class="row"><button class="btn pri" data-open="${esc(s.id)}">เปิดไซต์นี้</button>${LIVE.on?`<button class="btn" data-conn="${esc(s.id)}">เชื่อมต่อ</button>`:''}<button class="btn" data-close="1" aria-label="ปิด">✕</button></div>`}
+  else pop.hidden=true}
+function renderMap(){
+  const ks=SITES.filter(s=>s.id!=='none').map(s=>({s,k:siteStat(s)}));
+  const kw=ks.reduce((a,x)=>a+x.k.kw,0),today=ks.reduce((a,x)=>a+x.k.today,0),bad=ks.filter(x=>x.k.st!=='ok').length;
+  $('mapKpis').innerHTML=[['ไซต์ทั้งหมด',fmt(ks.length),'ไซต์',`ปักหมุดแล้ว ${placed().length}`],['กำลังผลิตตอนนี้',fmt(kw,1),'kW','รวมทุกไซต์'],
+    ['ผลิตวันนี้',fmt(today,1),'kWh',`ประหยัดราว ${fmt(ks.reduce((a,x)=>a+x.k.today*x.s.rate,0))} บาท`],['ต้องตรวจ',fmt(bad),'ไซต์',bad?'กดรายชื่อเพื่อดู':'ทุกไซต์ปกติ']]
+    .map(([l,v,u,s])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v} <small>${u}</small></div><div class="note">${s}</div></div>`).join('');
+  $('mapList').innerHTML=ks.length?ks.sort((a,b)=>ST_RANK[a.k.st]-ST_RANK[b.k.st]||a.s.name.localeCompare(b.s.name,'th')).map(({s,k})=>
+    `<button class="mitem${MAP.sel===s.id?' sel':''}" data-id="${esc(s.id)}"><span class="dot st-${k.st}"></span><span><b>${esc(s.name)}</b><span class="note">${ST_TH[k.st]} · ${fmt(k.kw,1)} kW · วันนี้ ${fmt(k.today,1)} kWh${Number.isFinite(s.lat)?'':' · ยังไม่ปักหมุด'}</span></span></button>`).join('')
+    :'<p class="note">ยังไม่มีไซต์</p>';
+  if(!MAP.ready){MAP.ready=true;mapFit()}drawMap()}
+function mapZoom(dz,mx,my){const box=$('mapBox'),W=box.clientWidth,H=box.clientHeight,z2=Math.min(18,Math.max(3,MAP.z+dz));if(z2===MAP.z)return;
+  mx??=W/2;my??=H/2;const k=2**(z2-MAP.z),px=MAP.cx-W/2+mx,py=MAP.cy-H/2+my;MAP.z=z2;MAP.cx=px*k-mx+W/2;MAP.cy=py*k-my+H/2;drawMap()}
+function selectSite(id){const s=SITES.find(x=>x.id===id);if(!s)return;MAP.sel=id;
+  if(Number.isFinite(s.lat)){if(MAP.z<10){MAP.z=12}[MAP.cx,MAP.cy]=proj(s.lat,s.lng,MAP.z);MAP.cy-=60}renderMap()}
+{const box=$('mapBox');
+  box.addEventListener('pointerdown',e=>{if(e.target.closest('.pin,.mpop,.mctl,.mattr'))return;MAP.drag={x:e.clientX,y:e.clientY,cx:MAP.cx,cy:MAP.cy,moved:false};box.setPointerCapture(e.pointerId);box.classList.add('drag')});
+  box.addEventListener('pointermove',e=>{const d=MAP.drag;if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>3)d.moved=true;
+    MAP.cx=d.cx-dx;MAP.cy=d.cy-dy;$('mapTiles').style.transform=$('mapPins').style.transform=`translate(${dx}px,${dy}px)`;$('mapPop').hidden=true});
+  const end=()=>{if(!MAP.drag)return;const moved=MAP.drag.moved;MAP.drag=null;box.classList.remove('drag');if(moved)drawMap();else{MAP.sel=null;renderMap()}};
+  box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+  box.addEventListener('wheel',e=>{e.preventDefault();MAP.wheel+=e.deltaY;if(Math.abs(MAP.wheel)<60)return;const r=box.getBoundingClientRect();mapZoom(MAP.wheel<0?1:-1,e.clientX-r.left,e.clientY-r.top);MAP.wheel=0},{passive:false});
+  box.addEventListener('dblclick',e=>{if(e.target.closest('.pin,.mpop,.mctl'))return;const r=box.getBoundingClientRect();mapZoom(1,e.clientX-r.left,e.clientY-r.top)});
+  box.addEventListener('keydown',e=>{const st={ArrowLeft:[-80,0],ArrowRight:[80,0],ArrowUp:[0,-80],ArrowDown:[0,80]}[e.key];
+    if(st){e.preventDefault();MAP.cx+=st[0];MAP.cy+=st[1];drawMap()}else if(e.key==='+'||e.key==='=')mapZoom(1);else if(e.key==='-')mapZoom(-1);else if(e.key==='Escape'){MAP.sel=null;renderMap()}});
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-id],[data-open],[data-conn],[data-close]');if(!b)return;
+    if(b.dataset.open){setSite(b.dataset.open);location.hash='#overview'}else if(b.dataset.conn){CONN.site=b.dataset.conn;location.hash='#connect'}
+    else if(b.dataset.close){MAP.sel=null;renderMap()}else selectSite(b.dataset.id)});
+  $('mapList').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)selectSite(b.dataset.id)});
+  // A tile that fails to load (offline) is hidden instead of showing a broken image.
+  $('mapTiles').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
+  $('mapIn').onclick=()=>mapZoom(1);$('mapOut').onclick=()=>mapZoom(-1);$('mapFit').onclick=()=>{MAP.sel=null;mapFit();renderMap()};
+  addEventListener('resize',()=>{if(view()==='map')drawMap()})}
+
+/* ---------- เชื่อมต่อข้อมูล (ทีละขั้น) ---------- */
+const CONN={site:null,method:null,token:null,tokenSite:null,msg:'',timer:0};
+const METHODS={gateway:{em:'📦',t:'กล่อง Gateway ที่หน้างาน',d:'Raspberry Pi ต่อวงแลนเดียวกับอินเวอร์เตอร์ อ่านค่าเองทุกนาที เหมาะกับไซต์ส่วนใหญ่'},
+  api:{em:'🔌',t:'ระบบเดิมส่งผ่าน API',d:'มี datalogger, Node-RED หรือ SCADA อยู่แล้ว ให้ส่ง HTTPS มาที่ระบบนี้'},
+  csv:{em:'📄',t:'อัปโหลดไฟล์ CSV',d:'ทดลองหรือนำเข้าข้อมูลย้อนหลังไม่เกิน 7 วันจากไฟล์ที่ export มา'}};
+function parseCoord(t){t=String(t).trim();const m=t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||t.match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
+  if(!m)return null;const lat=+m[1],lng=+m[2];return Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng}:null}
+function csvReadings(txt){const lines=txt.trim().split(/\r?\n/),h=lines[0].toLowerCase().split(',').map(x=>x.trim()),ix=k=>h.indexOf(k);
+  if(ix('time')<0||ix('pv_kw')<0||ix('load_kw')<0)throw new Error('ต้องมีคอลัมน์ time, pv_kw และ load_kw');
+  const out=[];for(const ln of lines.slice(1)){const c=ln.split(','),ts=new Date(c[ix('time')].trim().replace(' ','T'));if(isNaN(ts))continue;
+    const pv=+c[ix('pv_kw')]||0,ld=+c[ix('load_kw')]||0,r={ts:ts.toISOString(),pv_kw:pv,load_kw:ld,grid_kw:ix('grid_kw')>=0&&c[ix('grid_kw')]!==''?+c[ix('grid_kw')]:ld-pv};
+    if(ix('soc')>=0&&c[ix('soc')]!=='')r.soc=+c[ix('soc')];out.push(r)}return out}
+function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function renderConnect(){const box=$('connectBody');clearInterval(CONN.timer);
+  if(!LIVE.on){box.innerHTML=`<div class="card"><h3>หน้านี้ใช้ได้เมื่อเปิดจากเซิร์ฟเวอร์ของคุณ</h3><p>ตอนนี้เป็นหน้าเดโมที่ใช้ข้อมูลจำลอง ให้เปิดเว็บที่ติดตั้งบนเซิร์ฟเวอร์แล้วเข้าสู่ระบบ จากนั้นกลับมาที่เมนู <b>เชื่อมต่อ</b> ระบบจะพาทำทีละขั้น:</p>
+    <ol><li>เลือกไซต์และปักหมุดตำแหน่ง</li><li>เลือกวิธีส่งข้อมูล: กล่อง Gateway, ระบบเดิมส่งผ่าน API หรือไฟล์ CSV</li><li>สร้างรหัสเชื่อมต่อ แล้วคัดลอกค่าที่ระบบเติมให้แล้ว</li><li>รอดูข้อมูลแรกเข้ามา</li></ol></div>`;return}
+  const list=SITES.filter(s=>s.id!=='none'),role=LIVE.user.role,canEdit=['owner','installer'].includes(role);
+  if(!CONN.site||!list.find(s=>s.id===CONN.site))CONN.site=list.find(s=>s.id===cur)?.id||list[0]?.id;
+  const s=list.find(x=>x.id===CONN.site),o=s&&LIVE.ov[s.id]||{},hasLoc=s&&Number.isFinite(s.lat),hasTok=CONN.token&&CONN.tokenSite===CONN.site,got=!!o.lastTs;
+  const cls=(done,curr)=>done?'step done':curr?'step cur':'step';
+  const origin=location.origin;
+  let tokArea='';
+  if(s&&CONN.method){
+    if(!canEdit)tokArea=`<p class="note">บัญชี${esc(ROLE_TH[role])}สร้างรหัสเชื่อมต่อไม่ได้ ให้ช่างติดตั้งหรือเจ้าของระบบทำขั้นนี้</p>`;
+    else if(!hasTok)tokArea=`<form class="row cf" id="cTokF"><label class="f" style="flex:1">ตั้งชื่ออุปกรณ์<input name="name" value="${CONN.method==='csv'?'นำเข้า CSV':CONN.method==='api'?'ระบบเดิม':'GW-1'}" maxlength="100" required></label><button class="btn pri" type="submit">สร้างรหัสเชื่อมต่อ</button></form><p class="gmsg">${esc(CONN.tokErr||'')}</p>`;
+    else{const tk=esc(CONN.token);tokArea=`<p><b>รหัสเชื่อมต่อของ ${esc(s.name)}</b> (แสดงครั้งเดียว เก็บไว้ให้ดี ถ้าหายให้สร้างใหม่):</p><pre class="code" id="cTok">${tk}</pre>
+      <div class="row"><button class="btn" data-copy="cTok">คัดลอกรหัส</button><span class="note" id="cCopyOk"></span></div>`;
+      if(CONN.method==='gateway'){const cfg=JSON.stringify({server:origin,token_file:'/etc/cosmo/token',interval_seconds:60,buffer_path:'/var/lib/cosmo/buffer.sqlite',kwp:s.kwp,
+          modbus:{host:'192.168.1.50',port:502,unit:1},registers:{pv_kw:{fc:4,address:0,words:2,scale:.001},load_kw:{fc:4,address:0,words:2,signed:true,scale:.001},grid_kw:{fc:4,address:0,words:2,signed:true,scale:.001}}},null,2);
+        tokArea+=`<h3>ตั้งค่ากล่อง Gateway</h3><ol><li>ดาวน์โหลดไฟล์ทั้งสองไว้ <div class="row" style="margin:6px 0"><button class="btn" id="cDlCfg">config.json</button><button class="btn" id="cDlTok">token</button></div></li>
+        <li>ในไฟล์ config.json แก้ <b>host</b> เป็น IP ของอินเวอร์เตอร์ และใส่ <b>address</b> ของ register ตามคู่มือ Modbus ของยี่ห้อนั้น (ยังไม่รู้ ส่งรุ่นมาให้ผู้ดูแลระบบช่วยได้)</li>
+        <li>บน Raspberry Pi รันคำสั่งติดตั้งตาม <a href="https://github.com/nitiaiserviceadmin-bot/cosmo-solar-monitor/blob/main/gateway/README.md" target="_blank" rel="noopener">คู่มือ gateway</a> แล้ววางไฟล์ไว้ที่ /etc/cosmo/</li>
+        <li>ทดสอบก่อนต่ออินเวอร์เตอร์: <pre class="code">python3 cosmo_gateway.py -c /etc/cosmo/config.json --simulate --once</pre> ถ้าขั้นที่ 5 ขึ้นสีเขียว แปลว่าเชื่อมต่อถึงเซิร์ฟเวอร์แล้ว</li></ol>`;CONN.cfg=cfg}
+      else if(CONN.method==='api'){const ex=`curl -X POST ${origin}/ingest/readings \\\n  -H "Authorization: Bearer ${CONN.token}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"readings":[{"ts":"${new Date().toISOString().slice(0,19)}+07:00","pv_kw":5.2,"load_kw":2.1,"grid_kw":-3.1,"soc":80}]}'`;
+        tokArea+=`<h3>ส่งข้อมูลจากระบบเดิม</h3><p>ส่ง HTTPS POST ทุก 1–5 นาที ตัวอย่าง (คัดลอกไปลองได้เลย):</p><pre class="code" id="cCurl">${esc(ex)}</pre><div class="row"><button class="btn" data-copy="cCurl">คัดลอกตัวอย่าง</button></div>
+        <div class="scroll"><table><thead><tr><th>ช่อง</th><th>ความหมาย</th></tr></thead><tbody>
+        <tr><td><code>ts</code></td><td>เวลาของค่า พร้อมเขตเวลา เช่น +07:00</td></tr><tr><td><code>pv_kw</code></td><td>กำลังผลิตจากแผง (kW)</td></tr>
+        <tr><td><code>load_kw</code></td><td>ไฟที่อาคารใช้ (kW)</td></tr><tr><td><code>grid_kw</code></td><td>ไฟจากการไฟฟ้า: บวก = ซื้อ, ลบ = ขายคืน</td></tr>
+        <tr><td><code>soc</code>, <code>irr</code></td><td>ไม่บังคับ: แบตเตอรี่ (%) และแสงแดด (W/m²)</td></tr></tbody></table></div>
+        <p class="note">ส่งได้ครั้งละไม่เกิน 500 แถว ค่าเดิมซ้ำจะถูกข้าม ค่าที่เป็นไปไม่ได้ (เช่นผลิตเกิน 1.3 เท่าของ kWp หรือเวลาในอนาคต) จะถูกปฏิเสธ</p>`}
+      else tokArea+=`<h3>อัปโหลดไฟล์ CSV</h3><p class="note">คอลัมน์ <code>time,pv_kw,load_kw,grid_kw,soc</code> เวลาเป็นเวลาไทย เช่น 2026-12-19 08:00 รับข้อมูลย้อนหลังไม่เกิน 7 วัน</p>
+        <div class="row"><input type="file" id="cCsv" accept=".csv,text/csv" class="btn"></div><p id="cCsvMsg" role="status"></p>`}}
+  const st=got?`<p class="okline">✓ ได้รับข้อมูลแล้ว ล่าสุด ${esc(ago(o.lastTs))} · ผลิต ${fmt(o.pvKw||0,1)} kW</p><div class="row"><button class="btn pri" id="cGo">ดูข้อมูลไซต์นี้</button><button class="btn" id="cMap">ดูบนแผนที่</button></div>`
+    :`<p class="waitline">⏳ รอข้อมูลแรก… หน้านี้ตรวจให้อัตโนมัติทุก 5 วินาที</p>`;
+  box.innerHTML=`<div class="steps">
+  <div class="card ${cls(!!s,!s)}"><div class="n">1</div><div><h3>เลือกไซต์</h3>${list.length?`<div class="row cf"><select id="cSite" aria-label="ไซต์">${list.map(x=>`<option value="${esc(x.id)}"${x.id===CONN.site?' selected':''}>${esc(x.name)}</option>`).join('')}</select>${role==='owner'?'<button class="btn" id="cNew">+ เพิ่มไซต์ใหม่</button>':''}</div>`
+    :`<p>ยังไม่มีไซต์ ${role==='owner'?'<button class="btn pri" id="cNew">+ เพิ่มลูกค้าและไซต์</button>':'ให้เจ้าของระบบเพิ่มไซต์ก่อน'}</p>`}</div></div>
+  ${s?`<div class="card ${cls(hasLoc,!hasLoc)}"><div class="n">2</div><div><h3>ปักหมุดตำแหน่งไซต์</h3><p class="note">วางพิกัดหรือลิงก์ Google Maps ของไซต์ หรือกดใช้ตำแหน่งปัจจุบันเมื่ออยู่หน้างาน</p>
+    ${canEdit?`<form class="row cf" id="cLocF"><input name="loc" style="flex:1;min-width:220px" placeholder="เช่น 13.6675, 100.6340" aria-label="พิกัด" value="${hasLoc?`${s.lat}, ${s.lng}`:''}"><button class="btn" type="button" id="cGeo">ใช้ตำแหน่งปัจจุบัน</button><button class="btn pri" type="submit">บันทึก</button></form>`:`<p>${hasLoc?`${s.lat}, ${s.lng}`:'ยังไม่ได้ปักหมุด ให้ช่างติดตั้งหรือเจ้าของระบบทำขั้นนี้'}</p>`}
+    <p class="note" id="cLocMsg" role="status">${esc(CONN.msg)}</p></div></div>
+  <div class="card ${cls(!!CONN.method,!CONN.method&&hasLoc)}"><div class="n">3</div><div><h3>เลือกวิธีส่งข้อมูล</h3><div class="opts">${Object.entries(METHODS).map(([k,m])=>`<button class="opt" data-m="${k}" aria-pressed="${CONN.method===k}"><span class="em" aria-hidden="true">${m.em}</span><b>${m.t}</b><span class="note">${m.d}</span></button>`).join('')}</div></div></div>
+  <div class="card ${cls(hasTok,!!CONN.method&&!hasTok)}"><div class="n">4</div><div><h3>สร้างรหัสเชื่อมต่อและตั้งค่า</h3>${CONN.method?tokArea:'<p class="note">เลือกวิธีในขั้นที่ 3 ก่อน</p>'}</div></div>
+  <div class="card ${cls(got,hasTok&&!got)}"><div class="n">5</div><div><h3>ตรวจการเชื่อมต่อ</h3>${st}<div id="cDevs"></div></div></div>`:''}</div>`;
+  const q=id=>$(id);
+  q('cSite')&&(q('cSite').onchange=e=>{CONN.site=e.target.value;CONN.msg='';renderConnect()});
+  q('cNew')&&(q('cNew').onclick=showAccount);
+  q('cLocF')&&(q('cLocF').onsubmit=async e=>{e.preventDefault();const c=parseCoord(new FormData(e.target).get('loc'));if(!c){CONN.msg='อ่านพิกัดไม่ได้ ลองรูปแบบ 13.6675, 100.6340';return renderConnect()}
+    const r=await api(`/api/sites/${encodeURIComponent(s.id)}`,c,'PATCH');if(r.status===200){Object.assign(s,c);MAP.ready=false;CONN.msg='บันทึกตำแหน่งแล้ว'}else CONN.msg=errText(r);renderConnect()});
+  q('cGeo')&&(q('cGeo').onclick=()=>{if(!navigator.geolocation){CONN.msg='เบราว์เซอร์นี้หาตำแหน่งไม่ได้';return renderConnect()}
+    navigator.geolocation.getCurrentPosition(p=>{q('cLocF').loc.value=`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`},()=>{$('cLocMsg').textContent='ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง พิมพ์พิกัดเองได้'},{enableHighAccuracy:true,timeout:10000})});
+  box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{CONN.method=b.dataset.m;renderConnect()});
+  q('cTokF')&&(q('cTokF').onsubmit=async e=>{e.preventDefault();const r=await api(`/api/sites/${encodeURIComponent(s.id)}/devices`,{name:new FormData(e.target).get('name').trim()});
+    if(r.status===201){CONN.token=r.body.token;CONN.tokenSite=s.id;CONN.tokErr=''}else CONN.tokErr=errText(r);renderConnect()});
+  box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy($(b.dataset.copy).textContent,'cCopyOk'));
+  q('cDlCfg')&&(q('cDlCfg').onclick=()=>dl('config.json',CONN.cfg));q('cDlTok')&&(q('cDlTok').onclick=()=>dl('token',CONN.token+'\n'));
+  q('cCsv')&&(q('cCsv').onchange=async e=>{const f=e.target.files[0],m=$('cCsvMsg');if(!f)return;let rows;try{rows=csvReadings(await f.text())}catch(err){m.textContent='อ่านไฟล์ไม่ได้: '+err.message;return}
+    let ins=0,dup=0,rej=0;for(let i=0;i<rows.length;i+=500){m.textContent=`กำลังส่ง ${fmt(Math.min(i+500,rows.length))} / ${fmt(rows.length)} แถว…`;
+      let r;try{r=await fetch('/ingest/readings',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+CONN.token},body:JSON.stringify({readings:rows.slice(i,i+500)})})}catch(x){m.textContent='ส่งไม่สำเร็จ: ติดต่อเซิร์ฟเวอร์ไม่ได้';return}
+      if(!r.ok){m.textContent='ส่งไม่สำเร็จ ('+r.status+')'+(r.status===400?' รูปแบบข้อมูลไม่ถูกต้อง':'');return}const b=await r.json();ins+=b.inserted;dup+=b.duplicate;rej+=b.rejected}
+    m.textContent=`เสร็จแล้ว: เพิ่ม ${fmt(ins)} แถว · ซ้ำ ${fmt(dup)} · ถูกปฏิเสธ ${fmt(rej)}${rej?' (เก่ากว่า 8 วัน เวลาในอนาคต หรือค่าเกินจริง)':''}`;refreshLive()});
+  q('cGo')&&(q('cGo').onclick=()=>{setSite(s.id);location.hash='#overview'});q('cMap')&&(q('cMap').onclick=()=>{MAP.sel=s.id;location.hash='#map'});
+  if(s&&['owner','installer','customer_admin'].includes(role))api(`/api/sites/${encodeURIComponent(s.id)}/devices`).then(r=>{const el=$('cDevs');if(!el||r.status!==200||!r.body.length)return;
+    el.innerHTML=`<h3 style="font-size:15px;margin-top:12px">อุปกรณ์ที่เชื่อมกับไซต์นี้</h3>`+r.body.map(d=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span><b>${esc(d.name)}</b> <span class="note">${d.revoked_at?'เพิกถอนแล้ว':d.last_seen?'ติดต่อล่าสุด '+esc(ago(d.last_seen)):'ยังไม่เคยส่งข้อมูล'}</span></span>${!d.revoked_at?`<button class="btn" data-rev="${esc(d.id)}">เพิกถอน</button>`:''}</div>`).join('');
+    el.querySelectorAll('[data-rev]').forEach(b=>b.onclick=async()=>{b.disabled=true;await api(`/api/devices/${encodeURIComponent(b.dataset.rev)}/revoke`,{});renderConnect()})});
+  if(s&&!got)CONN.timer=setInterval(async()=>{if(view()!=='connect')return clearInterval(CONN.timer);const r=await api('/api/overview');if(r.status!==200)return;
+    LIVE.ov=Object.fromEntries(r.body.map(x=>[x.id,x]));if(LIVE.ov[s.id]?.lastTs){await loadReadings(s,1);cache.clear();renderConnect()}},5000)}
 
 renderSizes();fillSel();
 if(!location.hash)history.replaceState(null,'','#overview');

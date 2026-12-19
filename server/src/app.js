@@ -36,7 +36,8 @@ function createApp() {
         'script-src': ["'self'", ...inlineScriptHashes(html)],
         'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         'font-src': ['https://fonts.gstatic.com'],
-        'img-src': ["'self'", 'data:'],
+        // Map tiles for the site map (only the tile coordinates are sent, never site data).
+        'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org'],
         'connect-src': ["'self'"],
         'base-uri': ["'none'"],
         'form-action': ["'self'"],
@@ -50,7 +51,8 @@ function createApp() {
     referrerPolicy: { policy: 'no-referrer' },
   }));
   app.use((req, res, next) => {
-    res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    // Geolocation only for our own page (the connect page's "use my location").
+    res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=()');
     next();
   });
 
