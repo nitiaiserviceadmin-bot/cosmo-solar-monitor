@@ -1,0 +1,24 @@
+[Unit]
+Description=Cosmo Solar Monitor gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cosmo
+WorkingDirectory=/opt/cosmo-gateway
+ExecStart=/opt/cosmo-gateway/venv/bin/python cosmo_gateway.py -c /etc/cosmo/config.json
+Restart=always
+RestartSec=10
+# Hardening: the gateway needs only outbound network and its buffer folder.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/cosmo
+ReadOnlyPaths=/etc/cosmo
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+# Local development only. Passwords here are placeholders for your own machine;
+# production secrets go in the hosting provider's secret manager, never in git.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: cosmo_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?set DB_OWNER_PASSWORD in .env}
+      POSTGRES_DB: cosmo
+    volumes: [dbdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+  app:
+    build: { context: ., dockerfile: server/Dockerfile }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://cosmo_api:${DB_API_PASSWORD}@db:5432/cosmo
+      NODE_ENV: development
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [db]
+volumes:
+  dbdata:
