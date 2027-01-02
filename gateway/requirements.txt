@@ -1,2 +1,2 @@
-pymodbus==3.16.3
+pymodbus==3.17.0
 requests==2.34.2
